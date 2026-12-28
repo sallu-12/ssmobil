@@ -87,7 +87,20 @@
     } catch (e) {}
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
-  function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Fallback if mobile photo exceeds localStorage quota: strip heavy base64 images & retry
+      try {
+        const slim = JSON.parse(JSON.stringify(state));
+        if (Array.isArray(slim.videos)) {
+          slim.videos.forEach(v => { if (v.PhotoURL && v.PhotoURL.length > 40000) v.PhotoURL = ""; });
+        }
+        localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+      } catch (err) {}
+    }
+  }
 
   function callGAS(action, payload) {
     if (!isGAS) return Promise.resolve(null);
@@ -651,17 +664,40 @@
         <td><span class="badge ${r.Status === 'Redeemed' ? 'b-ok' : 'b-hot'}">${esc(r.Status)}</span></td>
       </tr>`).join(""));
 
-    // 4. Today's Birthdays (Admin)
+    // 4. Birthdays (Admin — show Today's Birthdays + ALL Saved Birthdays table!)
     const bdBox = document.getElementById("adminBdayCards");
     if (bdBox) {
-      bdBox.innerHTML = todayBdays.length ? todayBdays.map(b => {
+      const todayHtml = todayBdays.length ? todayBdays.map(b => {
         const code = "BDAY-" + b.Name.slice(0, 3).toUpperCase() + "GIFT";
         const msg = `Happy Birthday ${b.Name} ji! 🎂 SS Mobile Shop ki taraf se aapko ek Special Birthday Gift (Code: ${code}) — agle 10 din mein dukaan pe aake claim karein!`;
         return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;padding:16px;">
           <div><strong>🎉 ${esc(b.Name)}</strong><div style="font-size:12.5px;color:var(--muted);">${esc(b.Phone)} • Code: <b>${code}</b></div></div>
           <a class="btn btn-wa btn-sm" href="${wa(b.Phone, msg)}" target="_blank">Send Gift Msg</a>
         </div>`;
-      }).join("") : `<p style="color:var(--muted);font-size:13.5px;">Aaj kisi ka birthday nahi hai. Customer jab Birthday save karega to automatic yahan dikhega!</p>`;
+      }).join("") : `<p style="color:var(--muted);font-size:13.5px;margin-bottom:14px;">Aaj kisi ka birthday nahi hai.</p>`;
+
+      const allBdayRows = state.birthdays.map(b => {
+        const code = "BDAY-" + String(b.Name || "SS").slice(0, 3).toUpperCase() + "GIFT";
+        const msg = `Namaste ${b.Name} ji! 🎂 SS Mobile Shop ki taraf se aapko ek Special Birthday Gift (Code: ${code})!`;
+        return `<tr>
+          <td><b>${esc(b.Name)}</b></td>
+          <td>${esc(b.Phone)}</td>
+          <td>${esc(b.DOB || '—')}</td>
+          <td><span class="badge b-info">${esc(b.InstaID || '—')}</span></td>
+          <td><a class="btn btn-wa btn-sm" href="${wa(b.Phone, msg)}" target="_blank">WhatsApp</a></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="color:var(--muted);">No birthdays saved yet.</td></tr>`;
+
+      bdBox.innerHTML = `
+        <h3 style="font-size:15px;margin-bottom:10px;">🎉 Aaj Ke Birthdays (${todayBdays.length})</h3>
+        ${todayHtml}
+        <h3 style="font-size:15px;margin:18px 0 10px;">📅 All Saved Birthdays (${state.birthdays.length})</h3>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Phone</th><th>DOB</th><th>@InstaID</th><th>Msg</th></tr></thead>
+            <tbody>${allBdayRows}</tbody>
+          </table>
+        </div>`;
     }
 
     // 5. Video & Insta Hub (Admin — Verified +2 Pts ONLY on Shared!)
@@ -1230,13 +1266,18 @@
       const phone = cleanPhone(val("vhPhone"));
       if (phone.length !== 10) return toast("10-digit WhatsApp number daalo!");
       const f = document.getElementById("vhPhoto")?.files?.[0];
-      let photoBase64 = "", photoName = "", photoMime = "";
-      if (f) { photoBase64 = await toBase64(f); photoName = f.name; photoMime = f.type; }
+      let photoBase64 = "", photoName = "", photoMime = "", photoThumb = "";
+      if (f) {
+        photoBase64 = await toBase64(f);
+        photoName = f.name;
+        photoMime = f.type;
+        photoThumb = await compressThumb(photoBase64);
+      }
       const insta = cleanInsta(val("vhInsta"));
       const rec = {
         ID: "VID-" + rand4(), CreatedAt: isoDate(new Date()),
         Name: val("vhName"), Phone: phone, Model: val("vhModel"),
-        InstaID: insta, Permission: val("vhPerm"), PhotoURL: photoBase64,
+        InstaID: insta, Permission: val("vhPerm"), PhotoURL: photoThumb,
         Status: "Pending Post", PointsGiven: false
       };
       state.videos.unshift(rec);
@@ -1461,6 +1502,22 @@
   }
   function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function escAttr(s) { return String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n"); }
+  function compressThumb(dataUrl) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 240;
+        const scale = Math.min(1, maxW / img.width);
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.55));
+      };
+      img.onerror = () => resolve("");
+      img.src = dataUrl;
+    });
+  }
   function toBase64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
   function toast(m) { const t = document.getElementById("toast"); if (!t) return; t.textContent = m; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3200); }
 
