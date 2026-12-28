@@ -34,10 +34,8 @@
       REFERRAL_REWARD: "Special In-Store Gift",
       REPOST_BONUS: "Special Surprise Gift"
     },
-    qrLeads: [
-      { ID: "QR-101", CreatedAt: isoDate(new Date()), Name: "Rahul Deshmukh", Phone: "9876501111", InstaID: "@rahul_d07", Bought: "Mobile • iPhone 15", Source: "Counter QR" },
-      { ID: "QR-102", CreatedAt: isoDate(new Date()), Name: "Sneha Patil", Phone: "9876502222", InstaID: "@sneha.clicks", Bought: "Tablet • iPad 10th", Source: "Counter QR" }
-    ],
+    qrLeads: [],
+    qrScanCount: 0,
     coupons: [
       { Code: "SS-9K42P", Name: "Rahul Deshmukh", Phone: "9876501111", Prize: "Free 11D Glass", ExpiresAt: isoDate(addDays(new Date(), 7)), Status: "Active" }
     ],
@@ -65,7 +63,7 @@
     manualTop3: null
   };
 
-  const STORE_KEY = "ss_mobile_6feat_v5";
+  const STORE_KEY = "ss_mobile_6feat_v6";
   const isGAS = typeof google !== "undefined" && google.script && google.script.run;
   let state = loadState();
   let currentPrize = PRIZES[0].label;
@@ -132,7 +130,7 @@
   const ADMIN_MENU = [
     { id: "home", ico: "🏠", label: "Admin Dashboard" },
     { id: "all", ico: "📋", label: "All-in-One View" },
-    { id: "qr", ico: "📱", label: "QR Scan Leads" },
+    { id: "qr", ico: "📱", label: "QR Scan Counter" },
     { id: "coupons", ico: "🎁", label: "Saved Gift Coupons" },
     { id: "refs", ico: "🤝", label: "Referral Tracker" },
     { id: "bday", ico: "🎂", label: "Birthdays & Festival" },
@@ -361,7 +359,12 @@
     if (id === "scratch") {
       setTimeout(() => { initScratch(); drawWheel(); }, 60);
     }
-    if (id === "qr") setupQR();
+    if (id === "qr") {
+      state.qrScanCount = Number(state.qrScanCount || 0) + 1;
+      saveState();
+      setTxt("stQr", state.qrScanCount);
+      setupQR();
+    }
     saveNav();
     renderDrawerItems();
     if (!skipScroll) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -610,7 +613,7 @@
   // =================================================================
 
   function renderAll() {
-    setTxt("stQr", state.qrLeads.length);
+    setTxt("stQr", Number(state.qrScanCount || 0));
     setTxt("stCoupons", state.coupons.length);
     setTxt("stRefs", state.referrals.length);
     setTxt("stReels", state.videos.length);
@@ -629,18 +632,21 @@
         <td><span class="badge b-ok">${esc(c.Status)}</span></td>
       </tr>`).join(""));
 
-    // 2. QR Leads table (Admin)
-    fill("tbQrLeads", state.qrLeads.map(q => {
-      const bought = q.Bought || q.Category || "—";
-      const msg = `Namaste ${q.Name} ji! SS Mobile Shop pe ${bought !== "—" ? bought + " ke liye " : ""}thank you! Aapka @${q.InstaID.replace(/^@/,'')} save ho gaya hai. Latest offer chahiye to reply karein!`;
-      return `<tr>
-        <td><b>${esc(q.Name)}</b><div style="font-size:11.5px;color:var(--muted);">${esc(bought)}</div></td>
-        <td>${esc(q.Phone)}</td>
-        <td><span class="badge b-info">${esc(q.InstaID)}</span></td>
-        <td>${esc(q.CreatedAt)}</td>
-        <td><a class="btn btn-wa btn-sm" href="${wa(q.Phone, msg)}" target="_blank">WhatsApp</a></td>
-      </tr>`;
-    }).join(""));
+    // 2. QR Scan Counter (Admin — no fake demo names, just clean live count!)
+    const qrPanelBody = document.querySelector('[data-a-panel="qr"] .card');
+    if (qrPanelBody) {
+      const totalScans = Number(state.qrScanCount || 0);
+      qrPanelBody.innerHTML = `
+        <div style="text-align:center;padding:24px 12px;">
+          <div style="font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;">Total QR Scans / Opens</div>
+          <div style="font-size:52px;font-weight:900;line-height:1.1;margin:8px 0;color:var(--accent);">${totalScans}</div>
+          <p style="font-size:13px;color:var(--muted);max-width:360px;margin:0 auto 16px;">Jab bhi koi website QR / Instagram QR section kholta hai, count yahan auto badh jata hai.</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.addQrScan()">+1 Scan</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.resetQrScan()">Reset Count</button>
+          </div>
+        </div>`;
+    }
 
     // 3. Referrals table (Admin shows Approve button; Customer shows clean status!)
     fill("tbReferrals", state.referrals.map(r => {
@@ -1132,6 +1138,9 @@
 
   function openWebsiteQrModal() {
     closeDrawer();
+    state.qrScanCount = Number(state.qrScanCount || 0) + 1;
+    saveState();
+    setTxt("stQr", state.qrScanCount);
     const liveUrl = "https://sallu-12.github.io/ssmobile_demo/";
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(liveUrl)}`;
     let bd = document.getElementById("webQrBackdrop");
@@ -1331,6 +1340,18 @@
       saveState(); renderAll();
       fireConfetti();
       toast("✅ Referral approved! +2 Points added to " + r.OwnerName);
+    },
+    addQrScan() {
+      state.qrScanCount = Number(state.qrScanCount || 0) + 1;
+      saveState();
+      renderAll();
+      toast("+1 QR Scan counted!");
+    },
+    resetQrScan() {
+      state.qrScanCount = 0;
+      saveState();
+      renderAll();
+      toast("QR Scan count reset to 0.");
     },
     clearWinner() {
       state.monthlyWinner = null;
