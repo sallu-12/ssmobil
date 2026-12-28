@@ -60,7 +60,8 @@
       { ID: "LD-4", Name: "Vikas Sharma", Phone: "9876506666", InstaID: "@vikas_sharma99", Reason: "Story Repost", Points: 1, Winner: "No" }
     ],
     monthlyWinner: null,
-    manualTop3: null
+    manualTop3: null,
+    loyaltyCards: []
   };
 
   const STORE_KEY = "ss_mobile_6feat_v6";
@@ -119,6 +120,7 @@
 
   const CUST_MENU = [
     { id: "home", ico: "🏠", label: "Home" },
+    { id: "loyalty", ico: "💳", label: "5-Visit Loyalty Card" },
     { id: "scratch", ico: "🎁", label: "Scratch & Spin Gift" },
     { id: "qr", ico: "📱", label: "Counter QR (@InstaID)" },
     { id: "refer", ico: "🤝", label: "Refer-a-Friend Chain" },
@@ -130,6 +132,7 @@
   const ADMIN_MENU = [
     { id: "home", ico: "🏠", label: "Admin Dashboard" },
     { id: "all", ico: "📋", label: "All-in-One View" },
+    { id: "loyalty", ico: "💳", label: "Loyalty Stamp Manager" },
     { id: "qr", ico: "📱", label: "QR Scan Counter" },
     { id: "coupons", ico: "🎁", label: "Saved Gift Coupons" },
     { id: "refs", ico: "🤝", label: "Referral Tracker" },
@@ -394,7 +397,7 @@
     btn.type = "button";
     btn.id = "adminAllBtn";
     btn.className = "btn btn-primary btn-sm";
-    btn.innerHTML = "📋 View All 6 Sections";
+    btn.innerHTML = "📋 View All 7 Sections";
     btn.addEventListener("click", () => openAdmin("all"));
     head.appendChild(btn);
   }
@@ -794,6 +797,111 @@
 
     refreshTop5Button();
     renderHeroWinnerScratch();
+    renderLoyaltyViews();
+  }
+
+  let activeLoyaltyPhone = "";
+
+  function getOrCreateLoyaltyCard(phone, name) {
+    if (!Array.isArray(state.loyaltyCards)) state.loyaltyCards = [];
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const p = cleanPhone(phone);
+    let card = state.loyaltyCards.find(c => cleanPhone(c.Phone) === p && c.Month === curMonth);
+    if (!card) {
+      card = {
+        Phone: p,
+        Name: name || "VIP Member",
+        Month: curMonth,
+        Stamps: [],
+        ClaimCode: "",
+        Claimed: false
+      };
+      state.loyaltyCards.unshift(card);
+    } else if (name && (!card.Name || card.Name === "VIP Member")) {
+      card.Name = name;
+    }
+    return card;
+  }
+
+  function renderLoyaltyCardHTML(card) {
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const monthLabel = formatMonth(card ? card.Month : curMonth);
+    const stamps = card ? (card.Stamps || []) : [];
+    const count = Math.min(5, stamps.length);
+    const pct = (count / 5) * 100;
+    const unlocked = count >= 5;
+
+    const slots = [0, 1, 2, 3, 4].map(i => {
+      const d = stamps[i];
+      if (d) {
+        const shortD = String(d).slice(5);
+        return `<div class="stamp-slot filled"><b>✓</b><small>${esc(shortD)}</small></div>`;
+      }
+      return `<div class="stamp-slot">${i + 1}</div>`;
+    }).join("");
+
+    const statusLine = unlocked
+      ? (card.Claimed
+          ? `✅ Reward Claimed • Code: <b>${esc(card.ClaimCode)}</b>`
+          : `🎉 UNLOCKED! Code: <b>${esc(card.ClaimCode)}</b>`)
+      : `${5 - count} more visit${5 - count === 1 ? "" : "s"} to unlock VIP Gift`;
+
+    return `
+      <div class="loyalty-pass">
+        <div class="loyalty-pass-head">
+          <div>
+            <small>SS Mobile • Loyalty Pass</small>
+            <strong>${esc(card ? card.Name : "Your Name Here")}</strong>
+          </div>
+          <span class="loyalty-month-pill">${esc(monthLabel)}</span>
+        </div>
+        <div class="stamps-row">${slots}</div>
+        <div class="loyalty-progress"><span style="width:${pct}%"></span></div>
+        <div class="loyalty-foot">
+          <span><b>${count} / 5</b> Visits</span>
+          <span>${statusLine}</span>
+        </div>
+      </div>`;
+  }
+
+  function renderLoyaltyViews() {
+    const custBox = document.getElementById("loyaltyCardView");
+    if (custBox) {
+      const curMonth = isoDate(new Date()).slice(0, 7);
+      const list = Array.isArray(state.loyaltyCards) ? state.loyaltyCards : [];
+      const card = activeLoyaltyPhone
+        ? list.find(c => cleanPhone(c.Phone) === activeLoyaltyPhone && c.Month === curMonth)
+        : null;
+      custBox.innerHTML = renderLoyaltyCardHTML(card);
+    }
+
+    const tb = document.getElementById("tbLoyaltyAdmin");
+    if (tb) {
+      const curMonth = isoDate(new Date()).slice(0, 7);
+      const list = (Array.isArray(state.loyaltyCards) ? state.loyaltyCards : []).filter(c => c.Month === curMonth);
+      tb.innerHTML = list.length ? list.map(c => {
+        const cnt = Math.min(5, (c.Stamps || []).length);
+        const dots = [0, 1, 2, 3, 4].map(i => `<i class="${i < cnt ? 'on' : ''}"></i>`).join("");
+        const isFull = cnt >= 5;
+        const badge = c.Claimed
+          ? `<span class="badge b-ok">✓ Claimed (${esc(c.ClaimCode)})</span>`
+          : isFull
+            ? `<span class="badge b-hot">🎉 Ready (${esc(c.ClaimCode)})</span>`
+            : `<span class="badge b-info">${cnt}/5 Visits</span>`;
+        const actionBtn = c.Claimed
+          ? `<span style="color:var(--muted);font-size:12px;">Done</span>`
+          : isFull
+            ? `<button class="btn btn-primary btn-sm" onclick="window.SS.claimLoyalty('${esc(c.Phone)}')">Mark Claimed</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="window.SS.stampLoyalty('${esc(c.Phone)}')">+1 Visit</button>`;
+        return `<tr>
+          <td><b>${esc(c.Name)}</b></td>
+          <td>${esc(c.Phone)}</td>
+          <td><span class="stamp-mini-dots">${dots}</span> <b style="margin-left:6px;font-size:12px;">${cnt}/5</b></td>
+          <td>${badge}</td>
+          <td>${actionBtn}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="5" style="color:var(--muted);">No loyalty cards this month yet. Add a customer above!</td></tr>`;
+    }
   }
 
   const MEGA_PRIZES = [
@@ -1303,6 +1411,28 @@
       fireConfetti(); toast("Saved! Verify Shared pe +2 pts milenge"); e.target.reset();
       document.getElementById("vhPreview")?.classList.add("hidden");
     });
+
+    // 7. Customer Loyalty Card Lookup
+    onSub("loyaltyLookupForm", e => {
+      const phone = cleanPhone(val("loyPhone"));
+      if (phone.length !== 10) return toast("10-digit mobile number daalo!");
+      const name = val("loyName");
+      getOrCreateLoyaltyCard(phone, name);
+      activeLoyaltyPhone = phone;
+      saveState();
+      renderLoyaltyViews();
+      toast("💳 Loyalty Card loaded!");
+    });
+
+    // 8. Admin Stamp Customer Visit (+1 Stamp, max 1/day!)
+    onSub("adminStampForm", e => {
+      const name = val("admLoyName");
+      const phone = cleanPhone(val("admLoyPhone"));
+      if (phone.length !== 10) return toast("10-digit mobile number daalo!");
+      getOrCreateLoyaltyCard(phone, name);
+      window.SS.stampLoyalty(phone);
+      e.target.reset();
+    });
   }
 
   // =================================================================
@@ -1340,6 +1470,32 @@
       saveState(); renderAll();
       fireConfetti();
       toast("✅ Referral approved! +2 Points added to " + r.OwnerName);
+    },
+    stampLoyalty(phone) {
+      const card = getOrCreateLoyaltyCard(phone);
+      const today = isoDate(new Date());
+      if (!Array.isArray(card.Stamps)) card.Stamps = [];
+      if (card.Stamps.length >= 5) return toast("5/5 Stamps complete! Reward already unlocked.");
+      if (card.Stamps.includes(today)) return toast("⚠️ Aaj ka stamp pehle hi lag chuka hai (max 1/day)!");
+      card.Stamps.push(today);
+      if (card.Stamps.length >= 5 && !card.ClaimCode) {
+        card.ClaimCode = "LOY-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+        fireConfetti();
+        toast("🎉 5/5 Complete! VIP Reward Code: " + card.ClaimCode);
+      } else {
+        toast(`✅ Stamp ${card.Stamps.length}/5 added for ${card.Name}!`);
+      }
+      saveState();
+      renderLoyaltyViews();
+    },
+    claimLoyalty(phone) {
+      const curMonth = isoDate(new Date()).slice(0, 7);
+      const card = (state.loyaltyCards || []).find(c => cleanPhone(c.Phone) === cleanPhone(phone) && c.Month === curMonth);
+      if (!card) return;
+      card.Claimed = true;
+      saveState();
+      renderLoyaltyViews();
+      toast("🎁 Loyalty reward marked as claimed!");
     },
     addQrScan() {
       state.qrScanCount = Number(state.qrScanCount || 0) + 1;

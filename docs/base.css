@@ -955,3 +955,120 @@ tr:last-child td { border-bottom: none; }
   .top5-rating { display: none; }
   .device-screen { padding: 16px; }
 }
+
+/* =====================================================================
+   UNIQUE 5-VISIT MONTHLY LOYALTY STAMP PASS (Apple Wallet Style)
+   ===================================================================== */
+.f-card .fb-7 .big-emoji {
+  background: linear-gradient(135deg, #0f172a, #10b981) !important;
+  box-shadow: 0 12px 24px -6px rgba(16, 185, 129, 0.55) !important;
+}
+.loyalty-pass {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 22px 20px;
+  color: #f8fafc;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.35), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(245, 158, 11, 0.25), transparent 45%),
+    linear-gradient(135deg, #0b1120 0%, #1e293b 55%, #0f172a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.loyalty-pass-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.loyalty-pass-head small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #34d399;
+  text-transform: uppercase;
+}
+.loyalty-pass-head strong {
+  font-size: clamp(18px, 4.8vw, 22px);
+  font-weight: 900;
+  letter-spacing: -0.3px;
+}
+.loyalty-month-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  white-space: nowrap;
+}
+.stamps-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+.stamp-slot {
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 13px;
+  font-weight: 800;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.stamp-slot.filled {
+  border-style: solid;
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, #f59e0b, #10b981);
+  color: #fff;
+  box-shadow: 0 8px 18px -4px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.stamp-slot.filled b { font-size: 18px; line-height: 1; }
+.stamp-slot small { font-size: 8.5px; font-weight: 700; opacity: 0.9; }
+.loyalty-progress {
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.loyalty-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #fbbf24);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.loyalty-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: rgba(248, 250, 252, 0.85);
+}
+.stamp-mini-dots { display: inline-flex; gap: 4px; align-items: center; }
+.stamp-mini-dots i {
+  display: inline-block;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(148, 163, 184, 0.35);
+}
+.stamp-mini-dots i.on { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.6); }
+@media (max-width: 420px) {
+  .stamps-row { gap: 6px; }
+  .stamp-slot { border-radius: 12px; font-size: 11px; }
+  .stamp-slot.filled b { font-size: 15px; }
+  .stamp-slot small { display: none; }
+}
