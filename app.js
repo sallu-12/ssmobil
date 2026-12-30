@@ -26,11 +26,12 @@
 
   const DEFAULT_STATE = {
     config: {
-      SHOP_NAME: "SS Mobile Shop — Pardi",
-      CITY: "Pardi, Nagpur",
+      SHOP_NAME: "SS Mobile Shop — Bharat Nagar",
+      CITY: "Bharat Nagar, Nagpur",
       PHONE: "919876543210",
       INSTAGRAM_HANDLE: "ssmobile_official",
       INSTAGRAM_URL: "https://www.instagram.com/ssmobile_official/",
+      MAPS_URL: "https://www.google.com/maps/search/?api=1&query=SS+Mobile+Plot+No+403%2F404+Kalamna+Market+Road+Bharat+Nagar+Nagpur",
       REFERRAL_REWARD: "Special In-Store Gift",
       REPOST_BONUS: "Special Surprise Gift"
     },
@@ -120,28 +121,39 @@
 
   const CUST_MENU = [
     { id: "home", ico: "🏠", label: "Home" },
-    { id: "loyalty", ico: "💳", label: "5-Visit Loyalty Card" },
     { id: "scratch", ico: "🎁", label: "Scratch & Spin Gift" },
-    { id: "qr", ico: "📱", label: "Counter QR (@InstaID)" },
+    { id: "video", ico: "📸", label: "Buyer Video & Insta Hub" },
     { id: "refer", ico: "🤝", label: "Refer-a-Friend Chain" },
     { id: "bday", ico: "🎂", label: "Birthday Special Gift" },
-    { id: "video", ico: "📸", label: "Buyer Video & Insta Hub" },
+    { id: "loyalty", ico: "💳", label: "5-Visit Loyalty Card" },
     { id: "lucky", ico: "🏆", label: "Monthly Lucky Draw" }
   ];
 
   const ADMIN_MENU = [
     { id: "home", ico: "🏠", label: "Admin Dashboard" },
-    { id: "all", ico: "📋", label: "All-in-One View" },
-    { id: "loyalty", ico: "💳", label: "Loyalty Stamp Manager" },
-    { id: "qr", ico: "📱", label: "QR Scan Counter" },
-    { id: "coupons", ico: "🎁", label: "Saved Gift Coupons" },
-    { id: "refs", ico: "🤝", label: "Referral Tracker" },
-    { id: "bday", ico: "🎂", label: "Birthdays & Festival" },
-    { id: "videos", ico: "📸", label: "Unboxing Reels & Caption" },
-    { id: "lucky", ico: "🏆", label: "Pick Lucky Winner" }
+    { id: "__directory__", ico: "👥", label: "All Customers" },
+    { id: "__pending__", ico: "⏳", label: "Action Queue" },
+    { id: "__summary__", ico: "📊", label: "Monthly Summary" },
+    { id: "__csv__", ico: "⬇", label: "Export Customers CSV" }
   ];
 
+  function setupScrollTopBtn() {
+    if (document.getElementById("scrollTopBtn")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "scrollTopBtn";
+    btn.className = "scroll-top-btn";
+    btn.setAttribute("aria-label", "Scroll to top");
+    btn.innerHTML = "↑";
+    btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    document.body.appendChild(btn);
+    window.addEventListener("scroll", () => {
+      btn.classList.toggle("show", window.scrollY > 220);
+    }, { passive: true });
+  }
+
   function setupAppMenu() {
+    setupScrollTopBtn();
     const topbar = document.querySelector(".topbar");
     const modeSwitch = topbar?.querySelector(".mode-switch");
 
@@ -172,14 +184,22 @@
         <div id="drawerModeSlot" class="drawer-mode-slot"></div>
         <div id="drawerList" class="drawer-list"></div>
         <div class="drawer-foot">
-          <div class="drawer-themes">
-            <small>Switch Theme</small>
+          <div class="drawer-themes" id="drawerThemesWrap">
+            <button type="button" class="drawer-theme-toggle" id="drawerThemeToggle" aria-expanded="false">
+              <span>🎨 Switch Theme</span>
+              <span class="dt-arrow">▾</span>
+            </button>
             <div class="drawer-theme-row" id="drawerThemeRow"></div>
           </div>
         </div>`;
       document.body.appendChild(backdrop);
       document.body.appendChild(drawer);
       drawer.querySelector(".drawer-close")?.addEventListener("click", closeDrawer);
+      drawer.querySelector("#drawerThemeToggle")?.addEventListener("click", e => {
+        const wrap = document.getElementById("drawerThemesWrap");
+        const isOpen = wrap?.classList.toggle("open");
+        e.currentTarget.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      });
     }
 
     // Move the existing [Customer | Admin] pill switcher into the 3-dot drawer!
@@ -232,20 +252,40 @@
       <button type="button" class="drawer-item ${currentSection === it.id ? 'active' : ''}" data-drawer-go="${it.id}">
         <span class="di-ico">${it.ico}</span>
         <span>${it.label}</span>
-      </button>`).join("") + `
-      <button type="button" class="drawer-item" id="drawerWebQrBtn">
-        <span class="di-ico">🌐</span>
-        <span>Scan Website QR</span>
-      </button>
+      </button>`).join("") + (currentMode === "customer" ? `
       <a href="${esc(state.config.INSTAGRAM_URL)}" target="_blank" rel="noopener" class="drawer-item" style="text-decoration:none;border-top:1px solid var(--border);margin-top:6px;padding-top:14px;">
         <span class="di-ico">📸</span>
         <span>Follow @${esc(state.config.INSTAGRAM_HANDLE)} ↗</span>
-      </a>`;
-    document.getElementById("drawerWebQrBtn")?.addEventListener("click", openWebsiteQrModal);
+      </a>` : "");
 
     list.querySelectorAll("[data-drawer-go]").forEach(btn => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.drawerGo;
+        if (target === "__directory__") {
+          closeDrawer();
+          openAllCustomersModal();
+          return;
+        }
+        if (target === "__pending__") {
+          closeDrawer();
+          openAdminPendingModal();
+          return;
+        }
+        if (target === "__summary__") {
+          closeDrawer();
+          openMonthlySummaryModal();
+          return;
+        }
+        if (target === "__modify__") {
+          closeDrawer();
+          openModifyDataModal();
+          return;
+        }
+        if (target === "__csv__") {
+          closeDrawer();
+          exportCustomersCSV();
+          return;
+        }
         if (currentMode === "admin") openAdmin(target);
         else openCust(target);
         closeDrawer();
@@ -373,33 +413,770 @@
     if (!skipScroll) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  let activeAllTab = "coupons";
+
   function openAdmin(id, skipScroll) {
-    currentSection = id;
-    const isAll = id === "all";
-    document.getElementById("adminHome")?.classList.toggle("hidden", id !== "home");
-    document.querySelectorAll("[data-a-panel]").forEach(p => {
-      p.classList.toggle("hidden", !isAll && p.dataset.aPanel !== id);
-      const backBtn = p.querySelector(".back-btn");
-      if (backBtn) backBtn.classList.toggle("hidden", isAll && p.dataset.aPanel !== "qr");
-    });
+    const tabId = (id === "home" || id === "all" || !id) ? activeAllTab : id;
+    currentSection = "home";
+    activeAllTab = tabId;
+    const adminApp = document.getElementById("adminApp");
+    adminApp?.classList.add("all-mode");
+    document.getElementById("adminHome")?.classList.remove("hidden");
+    ensureAdminAllBar(true);
+    bindAdminKpiClicks();
+    showAllTab(activeAllTab, true);
     renderAll();
+    applyAdminSearch();
     saveNav();
     renderDrawerItems();
     if (!skipScroll) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function bindAdminKpiClicks() {
+    const map = [
+      ["stQr", "qr"],
+      ["stCoupons", "coupons"],
+      ["stReels", "videos"],
+      ["stBday", "bday"]
+    ];
+    map.forEach(([elId, tab]) => {
+      const card = document.getElementById(elId)?.closest(".card.stat");
+      if (card && !card.dataset.kpiBound) {
+        card.dataset.kpiBound = "1";
+        card.addEventListener("click", () => showAllTab(tab, true));
+      }
+    });
+  }
+
+  const ADMIN_TAB_META = {
+    coupons: { title: "🎁 Scratch & Spin Coupons", color: "#8b5cf6" },
+    videos:  { title: "📸 Happy Buyer Video & Insta Hub", color: "#f97316" },
+    refs:    { title: "🤝 Referral Tracker", color: "#0ea5e9" },
+    loyalty: { title: "💳 Loyalty Stamp Manager", color: "#10b981" },
+    lucky:   { title: "🏆 Lucky Draw Winner", color: "#eab308" },
+    bday:    { title: "🎂 Birthdays & Festival Blast", color: "#ec4899" },
+    qr:      { title: "📱 QR Scan Counter", color: "#6366f1" }
+  };
+
+  function showAllTab(tabId, skipScroll) {
+    activeAllTab = tabId || "coupons";
+    document.querySelectorAll("[data-a-panel]").forEach(p => {
+      p.classList.toggle("hidden", p.dataset.aPanel !== activeAllTab);
+      const backBtn = p.querySelector(".back-btn");
+      if (backBtn) backBtn.classList.add("hidden");
+    });
+    const bar = document.getElementById("adminAllBar");
+    bar?.querySelectorAll(".admin-pill").forEach(pill => {
+      pill.classList.toggle("active", pill.dataset.jump === activeAllTab);
+    });
+    const meta = ADMIN_TAB_META[activeAllTab];
+    const lbl = document.getElementById("adminPlainHeadingText");
+    const hd = document.getElementById("adminPlainHeading");
+    if (meta && lbl) lbl.textContent = meta.title;
+    if (meta && hd) hd.style.setProperty("--sec-color", meta.color);
+    applyAdminSearch();
+    if (!skipScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function syncTopbarHeight() {
+    const tb = document.querySelector(".topbar");
+    if (tb) document.documentElement.style.setProperty("--topbar-h", Math.floor(tb.getBoundingClientRect().height) + "px");
+    const ab = document.getElementById("adminAllBar");
+    if (ab && !ab.classList.contains("hidden")) {
+      document.documentElement.style.setProperty("--allbar-h", Math.ceil(ab.getBoundingClientRect().height) + "px");
+    }
+  }
+
+  function ensureAdminAllBar(show) {
+    syncTopbarHeight();
+    const adminApp = document.getElementById("adminApp");
+    if (!adminApp) return;
+    let bar = document.getElementById("adminAllBar");
+    if (!bar) {
+      window.addEventListener("resize", syncTopbarHeight, { passive: true });
+      bar = document.createElement("div");
+      bar.id = "adminAllBar";
+      bar.className = "admin-all-bar hidden";
+      const tabs = [
+        { id: "coupons", label: "🎁 Coupons" },
+        { id: "videos", label: "📸 Reels" },
+        { id: "refs", label: "🤝 Referrals" },
+        { id: "loyalty", label: "💳 Loyalty" },
+        { id: "lucky", label: "🏆 Winner" },
+        { id: "bday", label: "🎂 Birthdays" },
+        { id: "qr", label: "📱 QR" }
+      ];
+      bar.innerHTML = `
+        <div class="admin-search-row">
+          <div class="admin-top-slot">
+            <div class="admin-search-wrap">
+              <span class="s-ico">🔍</span>
+              <input id="adminGlobalSearch" type="text" inputmode="search" placeholder="Search name, phone, @insta, code..." autocomplete="off">
+              <button type="button" class="admin-search-clear" id="adminSearchClear" aria-label="Clear search">✕</button>
+            </div>
+            <div class="admin-plain-heading" id="adminPlainHeading" title="Tap to search">
+              <span id="adminPlainHeadingText">${ADMIN_TAB_META.coupons.title}</span>
+            </div>
+          </div>
+          <span class="admin-match-pill" id="adminMatchPill">0 matches</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="adminExportCsvBtn" title="Download all customers Excel CSV">⬇ CSV</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="adminBarBackBtn">← Admin</button>
+        </div>
+        <div class="admin-jump-pills">
+          ${tabs.map((t, i) => `<button type="button" class="admin-pill${i === 0 ? " active" : ""}" data-jump="${t.id}" data-label="${t.label}">${t.label}</button>`).join("")}
+        </div>`;
+      const firstPanel = adminApp.querySelector("[data-a-panel]");
+      if (firstPanel) adminApp.insertBefore(bar, firstPanel);
+      else adminApp.appendChild(bar);
+
+      bar.querySelector("#adminPlainHeading")?.addEventListener("click", () => {
+        setTimeout(() => document.getElementById("adminGlobalSearch")?.focus(), 80);
+      });
+
+      const input = bar.querySelector("#adminGlobalSearch");
+      const clearBtn = bar.querySelector("#adminSearchClear");
+      input?.addEventListener("input", applyAdminSearch);
+      clearBtn?.addEventListener("click", () => {
+        if (input) { input.value = ""; input.focus(); }
+        applyAdminSearch();
+      });
+      bar.querySelector("#adminExportCsvBtn")?.addEventListener("click", exportCustomersCSV);
+      bar.querySelector("#adminBarBackBtn")?.addEventListener("click", () => openAdmin("home"));
+      bar.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          showAllTab(btn.dataset.jump, true);
+        });
+      });
+    }
+    bar.classList.toggle("hidden", !show);
+    if (show) syncTopbarHeight();
+  }
+
+  function applyAdminSearch() {
+    const input = document.getElementById("adminGlobalSearch");
+    const clearBtn = document.getElementById("adminSearchClear");
+    const pill = document.getElementById("adminMatchPill");
+    const q = String(input?.value || "").trim().toLowerCase();
+    clearBtn?.classList.toggle("show", q.length > 0);
+
+    // Filter rows & compute per-tab live match counts
+    const tabCounts = {};
+    document.querySelectorAll("#adminApp [data-a-panel]").forEach(panel => {
+      const pid = panel.dataset.aPanel;
+      const rows = panel.querySelectorAll("tbody tr:not(.empty-search-row)");
+      let cnt = 0;
+      rows.forEach(tr => {
+        if (!q) { tr.classList.remove("search-hidden"); cnt++; return; }
+        const hit = tr.textContent.toLowerCase().includes(q);
+        tr.classList.toggle("search-hidden", !hit);
+        if (hit) cnt++;
+      });
+      tabCounts[pid] = cnt;
+
+      // Empty state row when searching with 0 hits in a table
+      panel.querySelectorAll("tbody").forEach(tb => {
+        tb.querySelector(".empty-search-row")?.remove();
+        if (q && cnt === 0 && rows.length > 0) {
+          const cols = tb.closest("table")?.querySelectorAll("thead th").length || 4;
+          const er = document.createElement("tr");
+          er.className = "empty-search-row";
+          er.innerHTML = `<td colspan="${cols}" style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">No matches for "<b>${esc(q)}</b>" in this tab.</td>`;
+          tb.appendChild(er);
+        }
+      });
+    });
+
+    // Update live match count badges on every Tab Pill
+    document.querySelectorAll("#adminAllBar .admin-pill").forEach(btn => {
+      const base = btn.dataset.label || btn.textContent;
+      const cnt = tabCounts[btn.dataset.jump];
+      if (q && typeof cnt === "number") {
+        btn.innerHTML = `${base} <span class="pill-cnt${cnt ? " has-hit" : ""}">${cnt}</span>`;
+      } else {
+        btn.textContent = base;
+      }
+    });
+
+    const activeMatches = tabCounts[activeAllTab] || 0;
+    if (pill) {
+      pill.classList.toggle("show", q.length > 0);
+      pill.textContent = activeMatches === 1 ? "1 match" : `${activeMatches} matches`;
+    }
+  }
+
+  function exportCustomersCSV() {
+    const map = {};
+    const touch = (phone, name, insta, dob) => {
+      const p = cleanPhone(phone);
+      const key = p || (name || "").toLowerCase();
+      if (!key) return null;
+      if (!map[key]) map[key] = { Name: name || "", Phone: p, InstaID: "", DOB: "", Coupons: 0, Reels: 0, Referrals: 0, Points: 0 };
+      if (name && !map[key].Name) map[key].Name = name;
+      if (insta && !map[key].InstaID) map[key].InstaID = insta;
+      if (dob && !map[key].DOB) map[key].DOB = dob;
+      return map[key];
+    };
+    state.coupons.forEach(c => { const r = touch(c.Phone, c.Name); if (r) r.Coupons++; });
+    state.videos.forEach(v => { const r = touch(v.Phone, v.Name, v.InstaID); if (r) r.Reels++; });
+    state.referrals.forEach(rf => { const r = touch(rf.OwnerPhone, rf.OwnerName); if (r) r.Referrals++; });
+    state.birthdays.forEach(b => touch(b.Phone, b.Name, b.InstaID, b.DOB));
+    state.lucky.forEach(l => { const r = touch(l.Phone, l.Name, l.InstaID); if (r) r.Points += Number(l.Points || 0); });
+
+    const headers = ["Name","Phone","InstaID","DOB","Coupons","Reels","Referrals","LuckyPoints"];
+    const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+    const csv = [headers.join(","), ...Object.values(map).map(r => [r.Name, r.Phone, r.InstaID, r.DOB, r.Coupons, r.Reels, r.Referrals, r.Points].map(q).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ss-mobile-customers-${isoDate(new Date())}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast(`✅ Exported ${Object.keys(map).length} customers to CSV!`);
+  }
+
+  function c360Link(phone, name) {
+    return `<button type="button" class="c360-name-btn" onclick="window.SS.openCustomer360('${escAttr(phone || "")}','${escAttr(name || "")}')">${esc(name || "—")}</button>`;
+  }
+
+  function openCustomer360Modal(phone, name) {
+    const p = cleanPhone(phone);
+    const nLow = String(name || "").trim().toLowerCase();
+    const match = (recPhone, recName) => {
+      if (p && cleanPhone(recPhone) === p) return true;
+      if (!p && nLow && String(recName || "").trim().toLowerCase() === nLow) return true;
+      return false;
+    };
+
+    const coupons = state.coupons.filter(c => match(c.Phone, c.Name));
+    const videos = state.videos.filter(v => match(v.Phone, v.Name));
+    const refs = state.referrals.filter(r => match(r.OwnerPhone, r.OwnerName) || match(r.FriendPhone, r.FriendName));
+    const bday = state.birthdays.find(b => match(b.Phone, b.Name));
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const loy = (state.loyaltyCards || []).find(c => match(c.Phone, c.Name) && c.Month === curMonth);
+    const pts = state.lucky.filter(l => match(l.Phone, l.Name)).reduce((s, l) => s + Number(l.Points || 0), 0);
+    const insta = bday?.InstaID || videos.find(v => v.InstaID)?.InstaID || state.lucky.find(l => match(l.Phone, l.Name) && l.InstaID)?.InstaID || "";
+    const dispName = name || coupons[0]?.Name || videos[0]?.Name || bday?.Name || loy?.Name || "Customer";
+    const dispPhone = p || coupons[0]?.Phone || videos[0]?.Phone || bday?.Phone || "";
+
+    let bd = document.getElementById("c360Backdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "c360Backdrop";
+      bd.className = "top5-backdrop";
+      bd.innerHTML = `
+        <div class="top5-modal" style="max-width:540px;max-height:86vh;overflow-y:auto;">
+          <div class="top5-head">
+            <h3>👤 Customer 360° Profile</h3>
+            <button type="button" class="drawer-close" id="c360Close" aria-label="Close">✕</button>
+          </div>
+          <div id="c360Body"></div>
+        </div>`;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.querySelector("#c360Close")?.addEventListener("click", () => bd.classList.remove("open"));
+    }
+
+    const body = document.getElementById("c360Body");
+    const waGreet = `Namaste ${dispName} ji! 🙏 SS Mobile Shop (Bharat Nagar, Nagpur) mein aapka swagat hai.`;
+    const bdayMsg = bday ? `Happy Birthday ${dispName} ji! 🎂 SS Mobile Shop ki taraf se Special Birthday Gift!` : "";
+
+    body.innerHTML = `
+      <div class="c360-hero">
+        <div class="c360-avatar">${esc(dispName.charAt(0).toUpperCase())}</div>
+        <div class="c360-meta">
+          <strong>${esc(dispName)}</strong>
+          <div><span>${esc(dispPhone || "No phone")}</span>${insta ? `<span class="badge b-pink">${esc(insta)}</span>` : ""}</div>
+        </div>
+        ${dispPhone ? `<a class="btn btn-wa btn-sm" href="${wa(dispPhone, waGreet)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+      </div>
+      <div class="c360-stats">
+        <div><b>${pts}</b><span>Points</span></div>
+        <div><b>${coupons.length}</b><span>Coupons</span></div>
+        <div><b>${videos.length}</b><span>Reels</span></div>
+        <div><b>${refs.length}</b><span>Referrals</span></div>
+        <div><b>${loy ? (loy.Stamps || []).length : 0}/5</b><span>Visits</span></div>
+      </div>
+
+      <div class="c360-sec">🎁 Coupons (${coupons.length})</div>
+      ${coupons.length ? coupons.map(c => {
+        const used = c.Status === "Used";
+        return `<div class="c360-item">
+          <div><b>${esc(c.Code)}</b> • ${esc(c.Prize)}<div class="c360-sub">Exp: ${esc(c.ExpiresAt || "—")} • ${used ? "Used" : "Active"}</div></div>
+          <div class="c360-acts">
+            ${used
+              ? `<span class="badge b-info">✓ Used</span><button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.reactivateCoupon('${escAttr(c.Code)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Undo</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" onclick="window.SS.markCouponUsed('${escAttr(c.Code)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Mark Used</button>`}
+          </div>
+        </div>`;
+      }).join("") : `<div class="c360-empty">No spin coupons yet.</div>`}
+
+      <div class="c360-sec">📸 Reels / Insta Tags (${videos.length})</div>
+      ${videos.length ? videos.map(v => {
+        const done = v.Status === "Shared";
+        const canUndo = v.Status !== "Pending Post";
+        const lbl = v.Status === "Pending Post" ? "Mark Posted" : "Verify +2";
+        return `<div class="c360-item">
+          <div><b>${esc(v.Model)}</b> • <span class="badge b-pink">${esc(v.InstaID)}</span><div class="c360-sub">Status: ${esc(v.Status)}</div></div>
+          <div class="c360-acts">
+            ${canUndo ? `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoVideo('${escAttr(v.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Undo</button>` : ""}
+            ${done ? `<span class="badge b-ok">✓ +2</span>` : `<button type="button" class="btn btn-primary btn-sm" onclick="window.SS.nextVideo('${escAttr(v.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">${lbl}</button>`}
+          </div>
+        </div>`;
+      }).join("") : `<div class="c360-empty">No reels submitted yet.</div>`}
+
+      <div class="c360-sec">🤝 Referrals (${refs.length})</div>
+      ${refs.length ? refs.map(r => {
+        const done = r.Status === "Redeemed";
+        return `<div class="c360-item">
+          <div><b>${esc(r.OwnerName)}</b> → ${esc(r.FriendName)}<div class="c360-sub">Code: ${esc(r.Code)} • ${esc(r.FriendPhone)}</div></div>
+          <div class="c360-acts">
+            ${done
+              ? `<span class="badge b-ok">✓ Done</span><button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoReferral('${escAttr(r.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Undo</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" onclick="window.SS.approveReferral('${escAttr(r.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Approve +2</button>`}
+          </div>
+        </div>`;
+      }).join("") : `<div class="c360-empty">No referrals yet.</div>`}
+
+      <div class="c360-sec">🎂 Birthday &amp; 💳 Loyalty</div>
+      <div class="c360-item">
+        <div><b>Birthday:</b> ${bday ? esc(bday.DOB) : "Not saved"}</div>
+        <div class="c360-acts">${bday && dispPhone ? `<a class="btn btn-wa btn-sm" href="${wa(dispPhone, bdayMsg)}" target="_blank" rel="noopener">Wish WA</a>` : `<span class="badge b-info">—</span>`}</div>
+      </div>
+      <div class="c360-item">
+        <div><b>Loyalty (${curMonth}):</b> ${loy ? `${(loy.Stamps || []).length}/5 Visits` : "0/5 Visits"}${loy?.ClaimCode ? ` • <b>${esc(loy.ClaimCode)}</b>` : ""}</div>
+        <div class="c360-acts">
+          ${dispPhone ? `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoStamp('${escAttr(dispPhone)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">-1</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.stampLoyalty('${escAttr(dispPhone)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">+1</button>` : `<span class="badge b-info">—</span>`}
+        </div>
+      </div>`;
+
+    bd.classList.add("open");
+  }
+
+  function clearAdminSearch() {
+    const input = document.getElementById("adminGlobalSearch");
+    if (input) input.value = "";
+    applyAdminSearch();
+  }
+
   function injectAdminAllButton() {
     const adminHome = document.getElementById("adminHome");
-    if (!adminHome || document.getElementById("adminAllBtn")) return;
+    if (!adminHome || document.getElementById("adminPendingBtn")) return;
     const head = adminHome.querySelector(".section-label");
     if (!head) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "adminAllBtn";
-    btn.className = "btn btn-primary btn-sm";
-    btn.innerHTML = "📋 View All 7 Sections";
-    btn.addEventListener("click", () => openAdmin("all"));
-    head.appendChild(btn);
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
+
+    const pBtn = document.createElement("button");
+    pBtn.type = "button";
+    pBtn.id = "adminPendingBtn";
+    pBtn.className = "btn btn-sm admin-queue-btn";
+    pBtn.innerHTML = `<span class="aq-dot"></span><span>Action Queue</span><span class="aq-count">0</span>`;
+    pBtn.addEventListener("click", openAdminPendingModal);
+
+    wrap.appendChild(pBtn);
+    head.appendChild(wrap);
+    updatePendingBadge();
+  }
+
+  function getAdminPendingData() {
+    const today = new Date();
+    const curYear = String(today.getFullYear());
+    const curMonth = isoDate(today).slice(0, 7);
+    const tMD = isoDate(today).slice(5);
+
+    const pendingBdays = state.birthdays.filter(b => b.DOB && String(b.DOB).slice(5) === tMD && String(b.WishedYear || "") !== curYear);
+    const pendingRefs = state.referrals.filter(r => r.Status !== "Redeemed");
+    const pendingVideos = state.videos.filter(v => v.Status !== "Shared");
+    const pendingLoyalty = (state.loyaltyCards || []).filter(c => c.Month === curMonth && (c.Stamps || []).length >= 5 && !c.Claimed);
+    const mw = (state.monthlyWinner && state.monthlyWinner.month === curMonth) ? state.monthlyWinner : null;
+    const winnerPending = !mw
+      ? { type: "pick", label: "Is mahine ka Monthly Lucky Winner abhi select nahi hua!" }
+      : (cleanPhone(mw.Phone).length !== 10
+          ? { type: "phone", label: `Winner "${mw.Name}" ka 10-digit WhatsApp number missing hai!` }
+          : null);
+
+    const total = pendingBdays.length + pendingRefs.length + pendingVideos.length + pendingLoyalty.length + (winnerPending ? 1 : 0);
+    return { pendingBdays, pendingRefs, pendingVideos, pendingLoyalty, winnerPending, total };
+  }
+
+  function updatePendingBadge() {
+    const btn = document.getElementById("adminPendingBtn");
+    if (!btn) return;
+    const { total } = getAdminPendingData();
+    btn.classList.toggle("is-clear", total === 0);
+    btn.innerHTML = total > 0
+      ? `<span class="aq-dot"></span><span>Action Queue</span><span class="aq-count">${total}</span>`
+      : `<span class="aq-dot"></span><span>All Clear</span><span class="aq-count">0</span>`;
+  }
+
+  function renderAdminPendingModal() {
+    const body = document.getElementById("adminPendingBody");
+    if (!body) return;
+    const { pendingBdays, pendingRefs, pendingVideos, pendingLoyalty, winnerPending, total } = getAdminPendingData();
+    if (total === 0) {
+      body.innerHTML = `<div style="text-align:center;padding:24px 12px;">
+        <div style="font-size:44px;margin-bottom:8px;">🎉</div>
+        <h4 style="font-size:17px;margin-bottom:4px;">Sab Kaam Complete Hai!</h4>
+        <p style="font-size:13px;color:var(--muted);">Aaj koi pending birthday, referral, reel, loyalty reward ya winner nahi bacha.</p>
+      </div>`;
+      return;
+    }
+
+    const secHead = (ico, title, cnt) => `<div class="pending-sec-head"><span>${ico} ${title}</span><span class="pending-sec-count">${cnt}</span></div>`;
+    let html = "";
+
+    if (winnerPending) {
+      html += secHead("🏆", "Lucky Draw", 1);
+      html += `<div class="pending-row p-lucky">
+        <div class="pending-info">
+          <div class="pending-title">Monthly Winner Pending</div>
+          <div class="pending-sub">${esc(winnerPending.label)}</div>
+        </div>
+        <div class="pending-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('adminPendingBackdrop')?.classList.remove('open');window.SS.openAdmin('lucky');">Pick Winner →</button>
+        </div>
+      </div>`;
+    }
+
+    if (pendingBdays.length) {
+      html += secHead("🎂", "Birthdays Today", pendingBdays.length);
+      html += pendingBdays.map(b => {
+        const code = "BDAY-" + String(b.Name || "SS").slice(0, 3).toUpperCase() + "GIFT";
+        const msg = `Happy Birthday ${b.Name} ji! 🎂 SS Mobile Shop ki taraf se aapko ek Special Birthday Gift (Code: ${code}) — agle 10 din mein dukaan pe aake claim karein!`;
+        return `<div class="pending-row p-bday">
+          <div class="pending-info">
+            <div class="pending-title">${esc(b.Name)}</div>
+            <div class="pending-sub">${esc(b.Phone)} • Code: <b>${code}</b></div>
+          </div>
+          <div class="pending-actions dual">
+            <a class="btn btn-wa btn-sm" href="${wa(b.Phone, msg)}" target="_blank" rel="noopener">Wish WA</a>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.markBdayWished('${esc(b.ID)}')">Done ✓</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    if (pendingRefs.length) {
+      html += secHead("🤝", "Pending Referrals", pendingRefs.length);
+      html += pendingRefs.map(r => `<div class="pending-row p-ref">
+        <div class="pending-info">
+          <div class="pending-title">${esc(r.OwnerName)} → ${esc(r.FriendName)}</div>
+          <div class="pending-sub">Code: <b>${esc(r.Code)}</b> • ${esc(r.FriendPhone)}</div>
+        </div>
+        <div class="pending-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.approveReferral('${esc(r.ID)}')">Approve (+2 Pts)</button>
+        </div>
+      </div>`).join("");
+    }
+
+    if (pendingVideos.length) {
+      html += secHead("📸", "Reels / Insta Tags", pendingVideos.length);
+      html += pendingVideos.map(v => {
+        const btnLabel = v.Status === "Pending Post" ? "Mark Posted" : "Verify (+2 Pts)";
+        return `<div class="pending-row p-video">
+          <div class="pending-info">
+            <div class="pending-title">${esc(v.Name)} <span class="badge b-pink">${esc(v.InstaID)}</span></div>
+            <div class="pending-sub">${esc(v.Model)} • ${esc(v.Status)}</div>
+          </div>
+          <div class="pending-actions">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.nextVideo('${esc(v.ID)}')">${btnLabel}</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    if (pendingLoyalty.length) {
+      html += secHead("💳", "Loyalty Rewards (5/5)", pendingLoyalty.length);
+      html += pendingLoyalty.map(c => `<div class="pending-row p-loyalty">
+        <div class="pending-info">
+          <div class="pending-title">${esc(c.Name)}</div>
+          <div class="pending-sub">${esc(c.Phone)} • Code: <b>${esc(c.ClaimCode || "VIP")}</b></div>
+        </div>
+        <div class="pending-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.claimLoyalty('${esc(c.Phone)}')">Mark Claimed</button>
+        </div>
+      </div>`).join("");
+    }
+
+    body.innerHTML = html;
+  }
+
+  function getAllCustomersList() {
+    const map = {};
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const touch = (phone, name, insta, dob) => {
+      const p = cleanPhone(phone);
+      const key = p || String(name || "").trim().toLowerCase();
+      if (!key) return null;
+      if (!map[key]) map[key] = { Name: name || "Customer", Phone: p, InstaID: "", DOB: "", Coupons: 0, Reels: 0, Referrals: 0, Visits: 0, Points: 0 };
+      if (name && (!map[key].Name || map[key].Name === "Customer")) map[key].Name = name;
+      if (insta && !map[key].InstaID) map[key].InstaID = insta;
+      if (dob && !map[key].DOB) map[key].DOB = dob;
+      return map[key];
+    };
+    state.coupons.forEach(c => { const r = touch(c.Phone, c.Name); if (r) r.Coupons++; });
+    state.videos.forEach(v => { const r = touch(v.Phone, v.Name, v.InstaID); if (r) r.Reels++; });
+    state.referrals.forEach(rf => { const r = touch(rf.OwnerPhone, rf.OwnerName); if (r) r.Referrals++; });
+    state.birthdays.forEach(b => touch(b.Phone, b.Name, b.InstaID, b.DOB));
+    (state.loyaltyCards || []).filter(c => c.Month === curMonth).forEach(c => {
+      const r = touch(c.Phone, c.Name);
+      if (r) r.Visits = Math.max(r.Visits, (c.Stamps || []).length);
+    });
+    state.lucky.forEach(l => { const r = touch(l.Phone, l.Name, l.InstaID); if (r) r.Points += Number(l.Points || 0); });
+    return Object.values(map).sort((a, b) => (b.Points - a.Points) || (b.Coupons - a.Coupons) || a.Name.localeCompare(b.Name));
+  }
+
+  function openAllCustomersModal() {
+    let bd = document.getElementById("allCustBackdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "allCustBackdrop";
+      bd.className = "top5-backdrop";
+      bd.innerHTML = `
+        <div class="top5-modal" style="max-width:720px;max-height:88vh;display:flex;flex-direction:column;">
+          <div class="top5-head">
+            <h3>👥 All Customers <span id="allCustCount" class="badge b-info" style="margin-left:6px;">0</span></h3>
+            <button type="button" class="drawer-close" id="allCustClose" aria-label="Close">✕</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+            <input id="allCustSearch" type="text" inputmode="search" placeholder="Search name, phone, @insta..." style="flex:1;min-width:0;padding:8px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--input-bg);color:var(--text);font:inherit;font-size:12.5px;outline:none;">
+            <button type="button" class="btn btn-ghost btn-sm" style="height:34px;min-height:34px;white-space:nowrap;" onclick="window.SS.exportCSV()">⬇ CSV</button>
+          </div>
+          <div class="card table-wrap" style="overflow:auto;flex:1;">
+            <table>
+              <thead><tr><th>Customer</th><th>Phone</th><th>@Insta</th><th>Pts</th><th>Coup</th><th>Reels</th><th>Ref</th><th>Visits</th><th>WA</th></tr></thead>
+              <tbody id="tbAllCustomers"></tbody>
+            </table>
+          </div>
+        </div>`;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.querySelector("#allCustClose")?.addEventListener("click", () => bd.classList.remove("open"));
+      bd.querySelector("#allCustSearch")?.addEventListener("input", renderAllCustomersTable);
+    }
+    const s = document.getElementById("allCustSearch");
+    if (s) s.value = "";
+    renderAllCustomersTable();
+    bd.classList.add("open");
+  }
+
+  function renderAllCustomersTable() {
+    const q = String(document.getElementById("allCustSearch")?.value || "").trim().toLowerCase();
+    const list = getAllCustomersList().filter(c => !q || `${c.Name} ${c.Phone} ${c.InstaID}`.toLowerCase().includes(q));
+    const cnt = document.getElementById("allCustCount");
+    if (cnt) cnt.textContent = list.length;
+    const tb = document.getElementById("tbAllCustomers");
+    if (!tb) return;
+    tb.innerHTML = list.length ? list.map(c => `
+      <tr>
+        <td>${c360Link(c.Phone, c.Name)}</td>
+        <td>${esc(c.Phone || "—")}</td>
+        <td>${c.InstaID ? `<span class="badge b-pink">${esc(c.InstaID)}</span>` : "—"}</td>
+        <td><b>${c.Points}</b></td>
+        <td>${c.Coupons}</td>
+        <td>${c.Reels}</td>
+        <td>${c.Referrals}</td>
+        <td>${c.Visits}/5</td>
+        <td>${c.Phone ? `<a class="btn btn-wa btn-sm" style="min-width:44px;height:24px;min-height:24px;padding:0 7px;font-size:10.5px;" href="${wa(c.Phone, `Namaste ${c.Name} ji! 🙏 SS Mobile Shop (Bharat Nagar, Nagpur) mein aapka swagat hai.`)}" target="_blank" rel="noopener">WA</a>` : "—"}</td>
+      </tr>`).join("") : `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:16px;">No matching customers.</td></tr>`;
+  }
+
+  function openMonthlySummaryModal() {
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const monthLabel = formatMonth(curMonth);
+
+    const totalCoupons = state.coupons.length;
+    const usedCoupons = state.coupons.filter(c => c.Status === "Used").length;
+    const activeCoupons = totalCoupons - usedCoupons;
+    const couponPct = totalCoupons ? Math.round((usedCoupons / totalCoupons) * 100) : 0;
+
+    const totalReels = state.videos.length;
+    const sharedReels = state.videos.filter(v => v.Status === "Shared").length;
+    const postedReels = state.videos.filter(v => v.Status === "Posted").length;
+    const reelPct = totalReels ? Math.round((sharedReels / totalReels) * 100) : 0;
+
+    const totalRefs = state.referrals.length;
+    const doneRefs = state.referrals.filter(r => r.Status === "Redeemed").length;
+    const refPct = totalRefs ? Math.round((doneRefs / totalRefs) * 100) : 0;
+
+    const loyCards = (state.loyaltyCards || []).filter(c => c.Month === curMonth);
+    const loyUnlocked = loyCards.filter(c => (c.Stamps || []).length >= 5).length;
+    const loyPct = loyCards.length ? Math.round((loyUnlocked / loyCards.length) * 100) : 0;
+
+    const mw = (state.monthlyWinner && state.monthlyWinner.month === curMonth) ? state.monthlyWinner : null;
+    const waText = [
+      `📊 *SS Mobile Shop — ${monthLabel} Report*`,
+      `🎁 Coupons Claimed: ${usedCoupons}/${totalCoupons} (${couponPct}%)`,
+      `📸 Reels Verified: ${sharedReels}/${totalReels} (${reelPct}%)`,
+      `🤝 Referrals Approved: ${doneRefs}/${totalRefs} (${refPct}%)`,
+      `💳 Loyalty 5/5 Unlocked: ${loyUnlocked}/${loyCards.length}`,
+      `🎂 Birthdays Saved: ${state.birthdays.length}`,
+      `📱 QR Scans: ${Number(state.qrScanCount || 0)}`,
+      `🏆 Winner: ${mw ? mw.Name : "Not picked yet"}`
+    ].join("\n");
+
+    let bd = document.getElementById("monthlySumBackdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "monthlySumBackdrop";
+      bd.className = "top5-backdrop";
+      bd.innerHTML = `
+        <div class="top5-modal" style="max-width:460px;max-height:86vh;overflow-y:auto;">
+          <div class="top5-head">
+            <h3>📊 Monthly Summary</h3>
+            <button type="button" class="drawer-close" id="monthlySumClose" aria-label="Close">✕</button>
+          </div>
+          <div id="monthlySumBody"></div>
+        </div>`;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.querySelector("#monthlySumClose")?.addEventListener("click", () => bd.classList.remove("open"));
+    }
+
+    const kpiCard = (ico, title, main, sub, pct, color) => `
+      <div style="padding:12px;border-radius:14px;background:var(--bg-2);border:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">
+          <span>${ico} ${title}</span>
+          <span style="color:${color};">${pct}%</span>
+        </div>
+        <div style="font-size:24px;font-weight:900;margin:4px 0 2px;line-height:1.1;">${main}</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:7px;">${sub}</div>
+        <div style="height:5px;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${color};border-radius:999px;transition:width 0.4s ease;"></div>
+        </div>
+      </div>`;
+
+    const body = document.getElementById("monthlySumBody");
+    if (body) {
+      body.innerHTML = `
+        <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,0.1);color:var(--accent);font-size:11px;font-weight:800;margin-bottom:12px;">
+          📅 ${esc(monthLabel)}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          ${kpiCard("🎁", "Coupons", `${usedCoupons}/${totalCoupons}`, `${activeCoupons} still active`, couponPct, "#8b5cf6")}
+          ${kpiCard("📸", "Reels", `${sharedReels}/${totalReels}`, `${postedReels} posted • awaiting verify`, reelPct, "#f97316")}
+          ${kpiCard("🤝", "Referrals", `${doneRefs}/${totalRefs}`, `${totalRefs - doneRefs} pending approval`, refPct, "#0ea5e9")}
+          ${kpiCard("💳", "Loyalty 5/5", `${loyUnlocked}/${loyCards.length}`, `${loyCards.length} active cards`, loyPct, "#10b981")}
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🎂 Birthdays Saved</span><b>${state.birthdays.length}</b></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">📱 QR Scans / Opens</span><b>${Number(state.qrScanCount || 0)}</b></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🏆 Monthly Winner</span><b>${mw ? esc(mw.Name) : "Pending"}</b></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%;height:36px;" onclick="window.SS.copy('${escAttr(waText)}')">📋 Copy Report</button>
+          <a class="btn btn-wa btn-sm" style="width:100%;height:36px;" href="${wa("", waText)}" target="_blank" rel="noopener">Share on WA</a>
+        </div>`;
+    }
+    bd.classList.add("open");
+  }
+
+  function openModifyDataModal() {
+    let bd = document.getElementById("modifyDataBackdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "modifyDataBackdrop";
+      bd.className = "top5-backdrop";
+      bd.innerHTML = `
+        <div class="top5-modal" style="max-width:540px;max-height:86vh;overflow-y:auto;">
+          <div class="top5-head">
+            <h3>✏️ Modify / Undo Data</h3>
+            <button type="button" class="drawer-close" id="modifyDataClose" aria-label="Close">✕</button>
+          </div>
+          <div id="modifyDataBody"></div>
+        </div>`;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.querySelector("#modifyDataClose")?.addEventListener("click", () => bd.classList.remove("open"));
+    }
+    renderModifyDataModal();
+    bd.classList.add("open");
+  }
+
+  function renderModifyDataModal() {
+    const body = document.getElementById("modifyDataBody");
+    if (!body) return;
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const loyList = (state.loyaltyCards || []).filter(c => c.Month === curMonth);
+
+    const row = (title, sub, btns, color) => `
+      <div class="pending-row" style="--p-color:${color};">
+        <div class="pending-info">
+          <div class="pending-title" style="font-size:13px;">${title}</div>
+          <div class="pending-sub">${sub}</div>
+        </div>
+        <div class="pending-actions dual">${btns}</div>
+      </div>`;
+
+    const sec = (t, c) => `<div class="pending-sec-head"><span>${t}</span><span class="pending-sec-count">${c}</span></div>`;
+
+    let html = sec("💳 Loyalty Stamps (Undo Extra Stamp)", loyList.length);
+    html += loyList.length ? loyList.map(c => row(
+      esc(c.Name),
+      `${esc(c.Phone)} • <b>${(c.Stamps || []).length}/5 Visits</b>`,
+      `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoStamp('${escAttr(c.Phone)}')">-1 Stamp</button>
+       <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.deleteRecord('loyalty','${escAttr(c.Phone)}')">🗑</button>`,
+      "#10b981"
+    )).join("") : `<div class="c360-empty">No loyalty cards this month.</div>`;
+
+    const usedCoupons = state.coupons.filter(c => c.Status === "Used").slice(0, 12);
+    html += sec("🎁 Used Coupons (Re-activate / Delete)", usedCoupons.length);
+    html += usedCoupons.length ? usedCoupons.map(c => row(
+      `${esc(c.Code)} • ${esc(c.Name)}`,
+      `${esc(c.Prize)} • ${esc(c.Phone)}`,
+      `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.reactivateCoupon('${escAttr(c.Code)}')">Restore</button>
+       <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.deleteRecord('coupon','${escAttr(c.Code)}')">🗑</button>`,
+      "#8b5cf6"
+    )).join("") : `<div class="c360-empty">No used coupons to restore.</div>`;
+
+    html += sec("🤝 Referrals (Delete Wrong Entry)", state.referrals.length);
+    html += state.referrals.length ? state.referrals.map(r => row(
+      `${esc(r.OwnerName)} → ${esc(r.FriendName)}`,
+      `Code: ${esc(r.Code)} • ${esc(r.Status)}`,
+      `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.deleteRecord('ref','${escAttr(r.ID)}')">🗑 Delete</button>`,
+      "#0ea5e9"
+    )).join("") : `<div class="c360-empty">No referrals.</div>`;
+
+    html += sec("📸 Reels / Insta Tags", state.videos.length);
+    html += state.videos.length ? state.videos.map(v => row(
+      `${esc(v.Name)} <span class="badge b-pink">${esc(v.InstaID)}</span>`,
+      `${esc(v.Model)} • ${esc(v.Status)}`,
+      `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.deleteRecord('video','${escAttr(v.ID)}')">🗑 Delete</button>`,
+      "#f97316"
+    )).join("") : `<div class="c360-empty">No reels.</div>`;
+
+    html += sec("🎂 Birthdays", state.birthdays.length);
+    html += state.birthdays.length ? state.birthdays.map(b => row(
+      esc(b.Name),
+      `${esc(b.Phone)} • DOB: ${esc(b.DOB || "—")}`,
+      `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.deleteRecord('bday','${escAttr(b.ID)}')">🗑 Delete</button>`,
+      "#ec4899"
+    )).join("") : `<div class="c360-empty">No birthdays saved.</div>`;
+
+    body.innerHTML = html;
+  }
+
+  function openAdminPendingModal() {
+    let bd = document.getElementById("adminPendingBackdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "adminPendingBackdrop";
+      bd.className = "top5-backdrop";
+      bd.innerHTML = `
+        <div class="top5-modal" style="max-width:540px;max-height:84vh;overflow-y:auto;">
+          <div class="top5-head">
+            <h3>⏳ Admin Pending Tasks</h3>
+            <button type="button" class="drawer-close" id="adminPendingClose" aria-label="Close">✕</button>
+          </div>
+          <div id="adminPendingBody"></div>
+        </div>`;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.querySelector("#adminPendingClose")?.addEventListener("click", () => bd.classList.remove("open"));
+    }
+    renderAdminPendingModal();
+    bd.classList.add("open");
   }
 
   // =================================================================
@@ -438,7 +1215,7 @@
           <strong>Top 3 Buyers</strong>
           <span class="top5-rating">★ 4.8</span>
         </div>
-        <small>Pardi, Nagpur • <a href="${esc(state.config.INSTAGRAM_URL)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--accent);text-decoration:none;font-weight:800;">@${esc(state.config.INSTAGRAM_HANDLE)} ↗</a></small>
+        <small>Bharat Nagar, Nagpur • <a href="${esc(state.config.INSTAGRAM_URL)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--accent);text-decoration:none;font-weight:800;">@${esc(state.config.INSTAGRAM_HANDLE)} ↗</a></small>
       </div>
       <span class="top5-arrow" aria-hidden="true">›</span>`;
   }
@@ -519,37 +1296,37 @@
       bd.id = "hiwBackdrop";
       bd.className = "top5-backdrop";
       bd.innerHTML = `
-        <div class="top5-modal" style="max-width:460px;max-height:86vh;overflow-y:auto;">
-          <div class="top5-head">
-            <h3>ℹ️ How It Works (Simple Guide)</h3>
-            <button type="button" class="drawer-close" id="hiwClose" aria-label="Close">✕</button>
+        <div class="top5-modal hiw-modal" style="max-width:410px;max-height:84vh;overflow-y:auto;padding:15px 15px 13px;border-radius:20px;">
+          <div class="top5-head" style="margin-bottom:10px;">
+            <h3 style="font-size:16px;font-weight:800;">ℹ️ How It Works</h3>
+            <button type="button" class="drawer-close" id="hiwClose" aria-label="Close" style="width:30px;height:30px;font-size:14px;">✕</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
-            <div class="card" style="padding:13px 15px;">
-              <b>⭐ Points Kya Hote Hain?</b>
-              <p style="color:var(--muted);margin-top:3px;">Jitne zyada points, utna zyada Top 3 mein aane aur Monthly Winner banne ka chance!</p>
+          <div style="display:flex;flex-direction:column;gap:7px;font-size:12px;line-height:1.45;">
+            <div class="card" style="padding:10px 12px;border-radius:13px;">
+              <b style="font-size:12.5px;">⭐ Points Kya Hote Hain?</b>
+              <p style="color:var(--muted);margin:2px 0 0;">Jitne zyada points, utna zyada Top 3 mein aane aur Monthly Winner banne ka chance.</p>
             </div>
-            <div class="card" style="padding:13px 15px;">
-              <b>📈 Points Kaise Milte Hain?</b>
-              <ul style="margin:6px 0 0 18px;color:var(--muted);line-height:1.6;">
-                <li>📱 <b>Counter QR Scan:</b> +1 Point</li>
-                <li>🤝 <b>Friend Referral:</b> +2 Points (dost ko laao)</li>
-                <li>📸 <b>Insta Reel Tag / Story Share:</b> +2 Points *(Admin verify ke baad)*</li>
+            <div class="card" style="padding:10px 12px;border-radius:13px;">
+              <b style="font-size:12.5px;">📈 Points Kaise Milte Hain?</b>
+              <ul style="margin:4px 0 0 16px;color:var(--muted);line-height:1.5;padding:0;">
+                <li>📱 <b>Counter QR Scan:</b> +1 Pt</li>
+                <li>🤝 <b>Friend Referral:</b> +2 Pts (dost ko laao)</li>
+                <li>📸 <b>Insta Reel / Story:</b> +2 Pts <i>(Admin verify ke baad)</i></li>
               </ul>
             </div>
-            <div class="card" style="padding:13px 15px;">
-              <b>🏆 Top 3 Champions &amp; Monthly Winner</b>
-              <p style="color:var(--muted);margin-top:3px;">Top 3 Champions mein se mahine mein <b>1 Winner</b> chuna jata hai. Admin aapko <b>4-digit Secret Code</b> WhatsApp karega — Hero card pe code daal ke <b>Golden Scratch Card</b> unlock karo!</p>
+            <div class="card" style="padding:10px 12px;border-radius:13px;">
+              <b style="font-size:12.5px;">🏆 Top 3 &amp; Monthly Winner</b>
+              <p style="color:var(--muted);margin:2px 0 0;">Top 3 mein se mahine mein <b>1 Winner</b> chuna jata hai. Admin <b>4-digit Secret Code</b> WhatsApp karega — Hero card pe daal ke Golden Scratch Card unlock karo.</p>
             </div>
-            <div class="card" style="padding:13px 15px;">
-              <b>🎡 Spin-to-Win &amp; Birthday Gifts</b>
-              <ul style="margin:6px 0 0 18px;color:var(--muted);line-height:1.6;">
-                <li>Naam + 10-digit Number daalo &amp; Spin karo (<b>up to ₹50 Cash Off</b>, Cover/Glass Off, Free Stand &amp; Cleaning — 7 din valid!).</li>
+            <div class="card" style="padding:10px 12px;border-radius:13px;">
+              <b style="font-size:12.5px;">🎡 Spin &amp; Birthday Gifts</b>
+              <ul style="margin:4px 0 0 16px;color:var(--muted);line-height:1.5;padding:0;">
+                <li>Naam + 10-digit Number daalo &amp; Spin karo (<b>up to ₹50 Off</b> &amp; free gifts — 7 din valid).</li>
                 <li>🎂 Birthday save karo aur <b>Special Gift</b> code pao.</li>
               </ul>
             </div>
           </div>
-          <button type="button" class="btn btn-primary" style="width:100%;margin-top:14px;" id="hiwOk">Samajh Aa Gaya ✓</button>
+          <button type="button" class="btn btn-primary" style="width:100%;margin-top:11px;min-height:38px;padding:8px 14px;font-size:13px;border-radius:11px;" id="hiwOk">Samajh Aa Gaya ✓</button>
         </div>`;
       document.body.appendChild(bd);
       bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
@@ -624,29 +1401,38 @@
     const todayBdays = getTodayBirthdays();
     setTxt("stBday", todayBdays.length);
 
-    // 1. Coupons table (Admin)
-    fill("tbCoupons", state.coupons.map(c => `
-      <tr>
+    // 1. Coupons table (Admin — clickable Customer 360° + 1-click Mark Used!)
+    fill("tbCoupons", state.coupons.map(c => {
+      const used = c.Status === "Used";
+      return `<tr>
         <td><span class="badge b-hot">${esc(c.Code)}</span></td>
-        <td><b>${esc(c.Name)}</b></td>
+        <td>${c360Link(c.Phone, c.Name)}</td>
         <td>${esc(c.Phone)}</td>
         <td>${esc(c.Prize)}</td>
         <td>${esc(c.ExpiresAt)}</td>
-        <td><span class="badge b-ok">${esc(c.Status)}</span></td>
-      </tr>`).join(""));
+        <td>${used ? '<span class="badge b-info">✓ Used</span>' : `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.markCouponUsed('${escAttr(c.Code)}')">Mark Used</button>`}</td>
+      </tr>`;
+    }).join(""));
 
-    // 2. QR Scan Counter (Admin — no fake demo names, just clean live count!)
+    // 2. QR Scan Counter (Admin — Stripe/Linear analytics card!)
     const qrPanelBody = document.querySelector('[data-a-panel="qr"] .card');
     if (qrPanelBody) {
       const totalScans = Number(state.qrScanCount || 0);
       qrPanelBody.innerHTML = `
-        <div style="text-align:center;padding:24px 12px;">
-          <div style="font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;">Total QR Scans / Opens</div>
-          <div style="font-size:52px;font-weight:900;line-height:1.1;margin:8px 0;color:var(--accent);">${totalScans}</div>
-          <p style="font-size:13px;color:var(--muted);max-width:360px;margin:0 auto 16px;">Jab bhi koi website QR / Instagram QR section kholta hai, count yahan auto badh jata hai.</p>
-          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.addQrScan()">+1 Scan</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.resetQrScan()">Reset Count</button>
+        <div style="text-align:center;padding:22px 14px;">
+          <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:#059669;font-size:10.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">
+            <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span> Live Counter
+          </div>
+          <div style="width:116px;height:116px;margin:16px auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(236,72,153,0.12));border:2px solid rgba(99,102,241,0.28);box-shadow:0 12px 28px -12px rgba(99,102,241,0.35);">
+            <div>
+              <div style="font-size:44px;font-weight:900;line-height:1;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;">${totalScans}</div>
+              <div style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:0.8px;margin-top:2px;">SCANS</div>
+            </div>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);max-width:320px;margin:0 auto 16px;line-height:1.4;">Instagram QR &amp; website opens track karne ke liye live counter (backend connect hone pe sabhi phones sync honge).</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:260px;margin:0 auto;">
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="window.SS.addQrScan()">+1 Scan</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:100%;" onclick="window.SS.resetQrScan()">Reset</button>
           </div>
         </div>`;
     }
@@ -655,7 +1441,7 @@
     fill("tbReferrals", state.referrals.map(r => {
       const done = r.Status === "Redeemed";
       return `<tr>
-        <td><b>${esc(r.OwnerName)}</b></td>
+        <td>${c360Link(r.OwnerPhone, r.OwnerName)}</td>
         <td><span class="badge b-info">${esc(r.Code)}</span></td>
         <td>${esc(r.FriendName)} (${esc(r.FriendPhone)})</td>
         <td>
@@ -698,9 +1484,10 @@
       }).join("") || `<tr><td colspan="5" style="color:var(--muted);">No birthdays saved yet.</td></tr>`;
 
       bdBox.innerHTML = `
-        <h3 style="font-size:15px;margin-bottom:10px;">🎉 Aaj Ke Birthdays (${todayBdays.length})</h3>
-        ${todayHtml}
-        <h3 style="font-size:15px;margin:18px 0 10px;">📅 All Saved Birthdays (${state.birthdays.length})</h3>
+        <h3 style="font-size:13.5px;font-weight:800;margin-bottom:8px;">🎉 Aaj Ke Birthdays (${todayBdays.length})</h3>
+        ${todayBdays.length ? todayHtml : `<div style="padding:10px 14px;border-radius:12px;border:1px dashed var(--border);background:var(--card-2);color:var(--muted);font-size:12.5px;">Aaj kisi ka birthday nahi hai.</div>`}
+        <div style="border-top:1px solid var(--border);margin:16px 0 12px;"></div>
+        <h3 style="font-size:13.5px;font-weight:800;margin-bottom:8px;">📅 All Saved Birthdays (${state.birthdays.length})</h3>
         <div class="card table-wrap">
           <table>
             <thead><tr><th>Name</th><th>Phone</th><th>DOB</th><th>@InstaID</th><th>Msg</th></tr></thead>
@@ -716,18 +1503,18 @@
       const btnLabel = v.Status === "Pending Post"
         ? "Mark Posted"
         : v.Status === "Posted"
-          ? "Verify Shared ✓ (+2 Pts)"
-          : "✓ +2 Pts Added";
+          ? "Verify +2"
+          : "✓ Done";
       const isDone = v.Status === "Shared";
       return `<tr>
-        <td><b>${esc(v.Name)}</b><div style="font-size:11.5px;color:var(--muted);">${esc(v.Model)}</div></td>
+        <td>${c360Link(v.Phone, v.Name)}<div style="font-size:11.5px;color:var(--muted);">${esc(v.Model)}</div></td>
         <td><span class="badge b-pink">${esc(v.InstaID)}</span></td>
         <td>${esc(v.Permission)}</td>
         <td><span class="badge ${isDone ? 'b-ok' : 'b-hot'}">${esc(v.Status)}</span></td>
-        <td><div style="display:flex;gap:6px;">
-          <button class="btn btn-ghost btn-sm" onclick="window.SS.copy('${escAttr(cap)}')">Copy Caption</button>
-          <a class="btn btn-wa btn-sm" href="${wa(v.Phone, waMsg)}" target="_blank">Repost WA</a>
-          <button class="btn ${isDone ? 'btn-ghost' : 'btn-primary'} btn-sm" ${isDone ? 'disabled' : ''} onclick="window.SS.nextVideo('${esc(v.ID)}')">${btnLabel}</button>
+        <td><div style="display:flex;gap:5px;">
+          <button class="btn btn-ghost btn-sm" onclick="window.SS.copy('${escAttr(cap)}')">📋 Copy</button>
+          <a class="btn btn-wa btn-sm" href="${wa(v.Phone, waMsg)}" target="_blank" rel="noopener">WA</a>
+          <button class="btn ${isDone ? 'btn-ghost' : 'btn-primary'} btn-sm vid-action-btn" ${isDone ? 'disabled' : ''} onclick="window.SS.nextVideo('${esc(v.ID)}')">${btnLabel}</button>
         </div></td>
       </tr>`;
     }).join(""));
@@ -757,39 +1544,45 @@
       : "";
     const waWinMsg = mw ? `Badhai ho ${mw.Name} ji! 🎉 Aap SS Mobile Shop ke ${monthLabel} Lucky Winner hain! Website khol ke apna Secret 4-Digit Code *${mw.accessCode || "----"}* daalo aur Golden Scratch Card unlock karo! 🎁` : "";
     const wHtmlAdmin = mw
-      ? `<div class="winner-banner">
-          <div style="font-size:12px;font-weight:800;">🏆 ${esc(monthLabel)} OFFICIAL WINNER</div>
-          <div style="font-size:26px;font-weight:900;margin:6px 0;">${esc(mw.Name)}</div>
+      ? `<div class="winner-banner" style="padding:14px 12px;margin-bottom:12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;opacity:0.85;">🏆 ${esc(monthLabel)} OFFICIAL WINNER</div>
+          <div style="font-size:20px;font-weight:900;margin:4px 0;">${esc(mw.Name)}</div>
           <div class="badge b-hot">${esc(mw.InstaID || mw.Phone)} • ${mw.Points} pts</div>
-          ${mw.Reasons ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;">Work: ${esc(mw.Reasons)}</div>` : ""}
-          <div style="margin-top:14px;padding:12px;border-radius:14px;background:var(--bg-2);border:1.5px dashed var(--accent-2);display:inline-flex;flex-direction:column;gap:8px;align-items:center;">
-            <span style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:0.6px;">SECRET 4-DIGIT SCRATCH CODE</span>
-            <strong style="font-size:28px;font-weight:900;letter-spacing:6px;color:var(--accent-2);">${esc(mw.accessCode || "----")}</strong>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-              <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.copy('${esc(mw.accessCode || "")}')">📋 Copy Code</button>
-              <a class="btn btn-wa btn-sm" href="${wa(mw.Phone, waWinMsg)}" target="_blank">Send on WhatsApp</a>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.clearWinner()">🗑 Reset Winner</button>
+          <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg-2);border:1.5px dashed var(--accent-2);display:inline-flex;flex-direction:column;gap:6px;align-items:center;max-width:100%;">
+            <span style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:0.6px;">SECRET 4-DIGIT CODE</span>
+            <strong style="font-size:22px;font-weight:900;letter-spacing:5px;color:var(--accent-2);">${esc(mw.accessCode || "----")}</strong>
+            <div style="display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" style="height:30px;min-height:30px;padding:0 10px;font-size:11.5px;" onclick="window.SS.copy('${esc(mw.accessCode || "")}')">📋 Copy</button>
+              ${cleanPhone(mw.Phone).length === 10
+                ? `<a class="btn btn-wa btn-sm" style="height:30px;min-height:30px;padding:0 10px;font-size:11.5px;" href="${wa(mw.Phone, waWinMsg)}" target="_blank" rel="noopener">Send WA</a>`
+                : `<span class="badge b-hot">⚠️ No phone</span>`}
+              <button type="button" class="btn btn-ghost btn-sm" style="height:30px;min-height:30px;padding:0 10px;font-size:11.5px;" onclick="window.SS.clearWinner()">🗑 Reset</button>
             </div>
           </div>
         </div>`
       : "";
     const manualEditor = `
-      <div class="card" style="margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <h3 style="font-size:16px;">✏️ Set Top 3 Champions (Manual)</h3>
-          ${Array.isArray(state.manualTop3) && state.manualTop3.length ? `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.resetTop3()">Auto Points Wapas</button>` : `<span class="badge b-info">Auto Mode</span>`}
+      <div class="card t3-editor-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="font-size:13.5px;font-weight:800;margin:0;">✏️ Set Top 3 Champions</h3>
+          ${Array.isArray(state.manualTop3) && state.manualTop3.length ? `<button type="button" class="btn btn-ghost btn-sm" style="height:28px;min-height:28px;font-size:11px;" onclick="window.SS.resetTop3()">Auto Reset</button>` : `<span class="badge b-info">Auto Mode</span>`}
         </div>
         <form id="manualTop3Form" onsubmit="window.SS.saveManualTop3(event)">
           ${[0, 1, 2].map(i => {
-            const cur = top3All[i] || { Name: "", InstaID: "", Points: 3 - i };
+            const cur = top3All[i] || { Name: "", Phone: "", InstaID: "", Points: 3 - i };
+            const curPh = /^987650000[1-3]$/.test(String(cur.Phone || "")) ? "" : cleanPhone(cur.Phone || "");
             const medals = ["🥇 #1 Gold", "🥈 #2 Silver", "🥉 #3 Bronze"];
-            return `<div class="top3-edit-row">
-              <div class="field" style="margin:0;"><label>${medals[i]}</label><input id="t3n${i}" value="${esc(cur.Name)}" placeholder="Name" required></div>
-              <div class="field" style="margin:0;"><label>@InstaID</label><input id="t3i${i}" value="${esc(cur.InstaID || '')}" placeholder="@handle"></div>
-              <div class="field" style="margin:0;"><label>Pts</label><input id="t3p${i}" type="number" min="0" value="${Number(cur.Points || 0)}"></div>
+            return `<div class="t3-mini-box t3-tier-${i + 1}">
+              <div class="t3-mini-title">${medals[i]}</div>
+              <div class="t3-mini-grid">
+                <input id="t3n${i}" value="${esc(cur.Name)}" placeholder="Name *" required>
+                <input id="t3ph${i}" value="${esc(curPh)}" placeholder="WhatsApp 10-digit" inputmode="numeric">
+                <input id="t3i${i}" value="${esc(cur.InstaID || '')}" placeholder="@InstaID">
+                <input id="t3p${i}" type="number" min="0" value="${Number(cur.Points || 0)}" placeholder="Pts">
+              </div>
             </div>`;
           }).join("")}
-          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;margin-top:8px;">💾 Save Top 3 (Customer pe Live Dikhega)</button>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;height:36px;min-height:36px;margin-top:4px;">💾 Save Top 3</button>
         </form>
       </div>`;
     fill("winnerCust", wHtmlCust);
@@ -798,6 +1591,13 @@
     refreshTop5Button();
     renderHeroWinnerScratch();
     renderLoyaltyViews();
+    updatePendingBadge();
+    if (document.getElementById("adminPendingBackdrop")?.classList.contains("open")) {
+      renderAdminPendingModal();
+    }
+    if (currentMode === "admin") {
+      applyAdminSearch();
+    }
   }
 
   let activeLoyaltyPhone = "";
@@ -1164,8 +1964,10 @@
     };
     state.coupons.unshift(rec); saveState(); renderAll();
     callGAS("saveScratchCoupon", { name: rec.Name, phone: rec.Phone, prize: rec.Prize }).catch(() => {});
+    const shareSpinMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${rec.Prize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobile_demo/`;
     document.getElementById("couponOut").innerHTML =
-      `<div class="voucher"><div style="font-size:12px;font-weight:800;">7 DIN VALID COUPON</div><div class="big">${code}</div><b>${esc(rec.Prize)}</b><div style="font-size:12px;color:var(--muted);margin-top:4px;">SS Mobile Shop pe dikhao!</div></div>`;
+      `<div class="voucher"><div style="font-size:12px;font-weight:800;">7 DIN VALID COUPON</div><div class="big">${code}</div><b>${esc(rec.Prize)}</b><div style="font-size:12px;color:var(--muted);margin-top:4px;">SS Mobile Shop pe dikhao!</div>
+       <div style="margin-top:10px;"><a class="btn btn-wa btn-sm" href="${wa("", shareSpinMsg)}" target="_blank" rel="noopener">📲 Share With Friends</a></div></div>`;
     fireConfetti(); toast("Coupon Saved: " + code);
   }
 
@@ -1208,30 +2010,40 @@
       document.getElementById("cpPhone")?.focus();
       return toast("Pehle 10-digit WhatsApp Number daalo!");
     }
+    const todayStr = isoDate(new Date());
+    const alreadySpun = state.coupons.find(c => cleanPhone(c.Phone) === phone && (!c.ExpiresAt || c.ExpiresAt >= todayStr));
+    if (alreadySpun) {
+      return toast(`⚠️ Ye number already Spin kar chuka hai (${alreadySpun.Code})! 7 din baad dobara try karo.`);
+    }
     pendingCustomer = { name, phone };
 
+    if (spinWheel._busy) return toast("Wheel ghoom raha hai, ruko! 🎡");
+    spinWheel._busy = true;
     const c = document.getElementById("wheelCanvas");
-    if (!c) return;
+    if (!c) { spinWheel._busy = false; return; }
     if (TRIAL_MODE) scratchSaved = false;
     const idx = Math.floor(Math.random() * PRIZES.length);
     const sliceDeg = 360 / PRIZES.length;
     const target = 270 - (idx * sliceDeg + sliceDeg / 2);
-    wheelDeg += 1440 + ((target - (wheelDeg % 360) + 360) % 360);
+    wheelDeg += 3600 + ((target - (wheelDeg % 360) + 360) % 360);
     c.style.transform = `rotate(${wheelDeg}deg)`;
     setTimeout(() => {
+      spinWheel._busy = false;
       currentPrize = PRIZES[idx].label;
       setTxt("scratchPrizeText", currentPrize);
       const out = document.getElementById("wheelMsg");
+      const shareMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${currentPrize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobile_demo/`;
+      const shareBtnHtml = `<div style="margin-top:8px;"><a class="btn btn-wa btn-sm" href="${wa("", shareMsg)}" target="_blank" rel="noopener">📲 Share With Friends</a></div>`;
       if (pendingCustomer && !scratchSaved) {
         scratchSaved = true;
         saveCouponNow(pendingCustomer.name, pendingCustomer.phone);
-        if (out) out.innerHTML = `🎉 Jeeta: <b>${currentPrize}</b> — Coupon automatically saved!`;
+        if (out) out.innerHTML = `🎉 Jeeta: <b>${currentPrize}</b> — Coupon automatically saved!${shareBtnHtml}`;
       } else {
-        if (out) out.innerHTML = `🎉 Jeeta: <b>${currentPrize}</b> — Left side pe Naam & Number daal ke save karo!`;
+        if (out) out.innerHTML = `🎉 Jeeta: <b>${currentPrize}</b> — Left side pe Naam & Number daal ke save karo!${shareBtnHtml}`;
       }
       fireConfetti();
       toast("Jeeta: " + currentPrize + " 🎉");
-    }, 4500);
+    }, 10050);
   }
 
   // =================================================================
@@ -1246,9 +2058,6 @@
 
   function openWebsiteQrModal() {
     closeDrawer();
-    state.qrScanCount = Number(state.qrScanCount || 0) + 1;
-    saveState();
-    setTxt("stQr", state.qrScanCount);
     const liveUrl = "https://sallu-12.github.io/ssmobile_demo/";
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(liveUrl)}`;
     let bd = document.getElementById("webQrBackdrop");
@@ -1279,13 +2088,9 @@
   // =================================================================
 
   function bindForms() {
-    // 1. Save 7-day Spin Coupon directly
-    onSub("couponForm", async e => {
-      const name = val("cpName");
-      const phone = cleanPhone(val("cpPhone"));
-      if (phone.length !== 10) return toast("10-digit WhatsApp number daalo!");
-      saveCouponNow(name, phone);
-      e.target.reset();
+    // 1. Pressing Enter in Spin form triggers Spin directly (no bypass/duplicate coupon save)
+    onSub("couponForm", () => {
+      spinWheel();
     });
 
     // 2. Counter QR Form -> AUTO ADMIN PANEL (with Bought Category + Model!)
@@ -1320,13 +2125,13 @@
         state.refOwners.push({ Code: code, Name: name, Phone: phone });
         saveState();
       }
-      const msg = `Visit *SS Mobile Shop (Pardi, Nagpur)* and share my referral code *${code}* at the counter — we both unlock *${state.config.REFERRAL_REWARD}*! 🎁`;
+      const msg = `Visit *SS Mobile Shop (Bharat Nagar, Nagpur)* and share my referral code *${code}* at the counter — we both unlock *${state.config.REFERRAL_REWARD}*! 🎁\nhttps://sallu-12.github.io/ssmobile_demo/`;
       document.getElementById("myRefOut").innerHTML =
         `<div class="voucher"><div style="font-size:11px;font-weight:800;letter-spacing:0.8px;">YOUR PERSONAL REFERRAL CODE</div><div class="big">${code}</div>
          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Share with friends — points add only after Admin verifies friend's shop visit!</div>
          <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap;">
            <button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.copy('${code}')">📋 Copy Code</button>
-           <a class="btn btn-wa btn-sm" href="${wa("", msg)}" target="_blank">Share on WhatsApp</a>
+           <a class="btn btn-wa btn-sm" href="${wa("", msg)}" target="_blank" rel="noopener">📲 Share Code on WhatsApp</a>
          </div></div>`;
       toast("Code Ready: " + code);
     });
@@ -1359,10 +2164,13 @@
       toast("⏳ Sent for Admin Verification!"); e.target.reset();
     });
 
-    // 4. Birthday Save (and GAS saveBirthday!)
+    // 4. Birthday Save (and GAS saveBirthday!) — blocks duplicate mobile numbers
     onSub("bdayForm", e => {
       const phone = cleanPhone(val("bdPhone"));
       if (phone.length !== 10) return toast("10-digit WhatsApp number daalo!");
+      if (state.birthdays.find(b => cleanPhone(b.Phone) === phone)) {
+        return toast("⚠️ Ye mobile number pehle hi Birthday list mein save hai!");
+      }
       const rec = { ID: "BD-" + rand4(), Name: val("bdName"), Phone: phone, DOB: val("bdDob"), InstaID: cleanInsta(val("bdInsta")) };
       state.birthdays.unshift(rec); saveState(); renderAll();
       callGAS("saveBirthday", { name: rec.Name, phone: rec.Phone, dob: rec.DOB, instaId: rec.InstaID }).catch(() => {});
@@ -1382,6 +2190,10 @@
     onSub("videoForm", async e => {
       const phone = cleanPhone(val("vhPhone"));
       if (phone.length !== 10) return toast("10-digit WhatsApp number daalo!");
+      const model = val("vhModel");
+      if (state.videos.find(v => cleanPhone(v.Phone) === phone && String(v.Model || "").toLowerCase() === model.toLowerCase())) {
+        return toast("⚠️ Ye mobile + model entry pehle hi submit ho chuki hai!");
+      }
       const f = document.getElementById("vhPhoto")?.files?.[0];
       let photoBase64 = "", photoName = "", photoMime = "", photoThumb = "";
       if (f) {
@@ -1443,18 +2255,21 @@
     openCust, openAdmin, spinWheel,
     saveManualTop3(e) {
       e.preventDefault();
-      const list = [0, 1, 2].map(i => ({
+      const raw = [0, 1, 2].map(i => ({
         Name: val("t3n" + i),
-        Phone: "987650000" + (i + 1),
+        Phone: cleanPhone(val("t3ph" + i)),
         InstaID: cleanInsta(val("t3i" + i)),
         Points: Math.max(0, Number(val("t3p" + i) || 0)),
         Reasons: ["Admin Selected"]
       })).filter(x => x.Name);
-      if (!list.length) return toast("Kam se kam 1 naam daalo!");
-      state.manualTop3 = list;
+      if (!raw.length) return toast("Kam se kam 1 naam daalo!");
+      const badPhone = raw.find(x => x.Phone && x.Phone.length !== 10);
+      if (badPhone) return toast(`⚠️ ${badPhone.Name} ka sahi 10-digit WhatsApp number daalo!`);
+      state.manualTop3 = raw;
       saveState();
       renderAll();
-      toast("✅ Top 3 Champions saved & LIVE on Customer Panel!");
+      const missingCount = raw.filter(x => !x.Phone).length;
+      toast(missingCount ? `✅ Top 3 saved (${missingCount} without phone — WA bhejne se pehle number add karein)` : "✅ Top 3 Champions saved & LIVE on Customer Panel!");
     },
     approveReferral(id) {
       const r = state.referrals.find(x => x.ID === id);
@@ -1462,9 +2277,11 @@
       r.Status = "Redeemed";
       if (!r.PointsGiven) {
         r.PointsGiven = true;
+        const ownerPh = cleanPhone(r.OwnerPhone);
+        const match = [...state.qrLeads, ...state.birthdays, ...state.videos, ...state.lucky].find(x => ownerPh && cleanPhone(x.Phone) === ownerPh && x.InstaID);
         state.lucky.unshift({
-          ID: "LD-" + rand4(), Name: r.OwnerName, Phone: r.OwnerPhone || "",
-          InstaID: "", Reason: "Verified Referral (" + r.FriendName + ")", Points: 2, Winner: "No"
+          ID: "LD-" + rand4(), Name: r.OwnerName, Phone: ownerPh,
+          InstaID: match ? match.InstaID : "", Reason: "Verified Referral (" + r.FriendName + ")", Points: 2, Winner: "No"
         });
       }
       saveState(); renderAll();
@@ -1494,8 +2311,90 @@
       if (!card) return;
       card.Claimed = true;
       saveState();
-      renderLoyaltyViews();
+      renderAll();
       toast("🎁 Loyalty reward marked as claimed!");
+    },
+    markBdayWished(id) {
+      const b = state.birthdays.find(x => x.ID === id);
+      if (!b) return;
+      b.WishedYear = String(new Date().getFullYear());
+      saveState();
+      renderAll();
+      toast(`✅ ${b.Name} marked as wished!`);
+    },
+    openPending: openAdminPendingModal,
+    openSummary: openMonthlySummaryModal,
+    openAllCustomers: openAllCustomersModal,
+    exportCSV: exportCustomersCSV,
+    openModify: openModifyDataModal,
+    undoStamp(phone) {
+      const curMonth = isoDate(new Date()).slice(0, 7);
+      const card = (state.loyaltyCards || []).find(c => cleanPhone(c.Phone) === cleanPhone(phone) && c.Month === curMonth);
+      if (!card || !Array.isArray(card.Stamps) || !card.Stamps.length) return toast("No stamps left to remove!");
+      card.Stamps.pop();
+      if (card.Stamps.length < 5) { card.ClaimCode = ""; card.Claimed = false; }
+      saveState(); renderAll(); renderModifyDataModal();
+      toast(`↩ Removed 1 stamp! ${card.Name}: ${card.Stamps.length}/5`);
+    },
+    reactivateCoupon(code) {
+      const c = state.coupons.find(x => x.Code === code);
+      if (!c) return;
+      c.Status = "Active";
+      saveState(); renderAll(); renderModifyDataModal();
+      toast(`↩ Coupon ${code} restored to Active!`);
+    },
+    undoVideo(id) {
+      const v = state.videos.find(x => x.ID === id);
+      if (!v) return;
+      if (v.Status === "Shared") {
+        v.Status = "Posted";
+        if (v.PointsGiven) {
+          v.PointsGiven = false;
+          const idx = state.lucky.findIndex(l => cleanPhone(l.Phone) === cleanPhone(v.Phone) && l.Reason === "Verified Insta Tag");
+          if (idx >= 0) state.lucky.splice(idx, 1);
+        }
+      } else if (v.Status === "Posted") {
+        v.Status = "Pending Post";
+      }
+      saveState(); renderAll();
+      toast(`↩ Reel reverted to ${v.Status}`);
+    },
+    undoReferral(id) {
+      const r = state.referrals.find(x => x.ID === id);
+      if (!r || r.Status !== "Redeemed") return;
+      r.Status = "Pending Approval";
+      if (r.PointsGiven) {
+        r.PointsGiven = false;
+        const idx = state.lucky.findIndex(l => l.Reason === "Verified Referral (" + r.FriendName + ")");
+        if (idx >= 0) state.lucky.splice(idx, 1);
+      }
+      saveState(); renderAll();
+      toast("↩ Referral reverted to Pending!");
+    },
+    deleteRecord(type, id) {
+      if (type === "loyalty") {
+        const curMonth = isoDate(new Date()).slice(0, 7);
+        state.loyaltyCards = (state.loyaltyCards || []).filter(c => !(cleanPhone(c.Phone) === cleanPhone(id) && c.Month === curMonth));
+      } else if (type === "coupon") {
+        state.coupons = state.coupons.filter(c => c.Code !== id);
+      } else if (type === "ref") {
+        state.referrals = state.referrals.filter(r => r.ID !== id);
+      } else if (type === "video") {
+        state.videos = state.videos.filter(v => v.ID !== id);
+      } else if (type === "bday") {
+        state.birthdays = state.birthdays.filter(b => b.ID !== id);
+      }
+      saveState(); renderAll(); renderModifyDataModal();
+      toast("🗑 Record removed & dashboard updated!");
+    },
+    openCustomer360: openCustomer360Modal,
+    markCouponUsed(code) {
+      const c = state.coupons.find(x => x.Code === code);
+      if (!c || c.Status === "Used") return;
+      c.Status = "Used";
+      saveState();
+      renderAll();
+      toast(`✅ Coupon ${code} marked as Used!`);
     },
     addQrScan() {
       state.qrScanCount = Number(state.qrScanCount || 0) + 1;
@@ -1673,9 +2572,16 @@
   function isoDate(d) { return new Date(d).toISOString().split("T")[0]; }
   function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
   function wa(phone, msg) {
+    const mapUrl = "https://www.google.com/maps/search/?api=1&query=SS+Mobile+Plot+No+403%2F404+Kalamna+Market+Road+Bharat+Nagar+Nagpur";
+    const instaUrl = (typeof state !== "undefined" && state?.config?.INSTAGRAM_URL) || "https://www.instagram.com/ssmobile_official/";
+    let fullMsg = String(msg || "");
+    const extras = [];
+    if (!/maps\.|goo\.gl\/maps/i.test(fullMsg)) extras.push(`📍 Shop Location (Bharat Nagar, Nagpur): ${mapUrl}`);
+    if (!/instagram\.com/i.test(fullMsg)) extras.push(`📸 Instagram: ${instaUrl}`);
+    if (extras.length) fullMsg = `${fullMsg}\n\n${extras.join("\n")}`;
     const d = String(phone || "").replace(/\D/g, "");
     const base = d ? `https://wa.me/${d.length === 10 ? '91' + d : d}` : "https://wa.me/";
-    return `${base}?text=${encodeURIComponent(msg)}`;
+    return `${base}?text=${encodeURIComponent(fullMsg)}`;
   }
   function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function escAttr(s) { return String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n"); }
