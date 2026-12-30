@@ -147,8 +147,14 @@
     btn.innerHTML = "↑";
     btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
     document.body.appendChild(btn);
+    let scrollTicking = false;
     window.addEventListener("scroll", () => {
-      btn.classList.toggle("show", window.scrollY > 220);
+      if (scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        btn.classList.toggle("show", window.scrollY > 220);
+        scrollTicking = false;
+      });
     }, { passive: true });
   }
 
@@ -535,7 +541,11 @@
 
       const input = bar.querySelector("#adminGlobalSearch");
       const clearBtn = bar.querySelector("#adminSearchClear");
-      input?.addEventListener("input", applyAdminSearch);
+      let adminSearchTimer;
+      input?.addEventListener("input", () => {
+        clearTimeout(adminSearchTimer);
+        adminSearchTimer = setTimeout(applyAdminSearch, 110);
+      });
       clearBtn?.addEventListener("click", () => {
         if (input) { input.value = ""; input.focus(); }
         applyAdminSearch();
@@ -953,7 +963,11 @@
       document.body.appendChild(bd);
       bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
       bd.querySelector("#allCustClose")?.addEventListener("click", () => bd.classList.remove("open"));
-      bd.querySelector("#allCustSearch")?.addEventListener("input", renderAllCustomersTable);
+      let allCustTimer;
+      bd.querySelector("#allCustSearch")?.addEventListener("input", () => {
+        clearTimeout(allCustTimer);
+        allCustTimer = setTimeout(renderAllCustomersTable, 110);
+      });
     }
     const s = document.getElementById("allCustSearch");
     if (s) s.value = "";
