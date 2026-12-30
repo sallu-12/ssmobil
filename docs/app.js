@@ -1507,7 +1507,7 @@
           : "✓ Done";
       const isDone = v.Status === "Shared";
       return `<tr>
-        <td>${c360Link(v.Phone, v.Name)}<div style="font-size:11.5px;color:var(--muted);">${esc(v.Model)}</div></td>
+        <td>${c360Link(v.Phone, v.Name)}<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${esc(v.Model)}</div></td>
         <td><span class="badge b-pink">${esc(v.InstaID)}</span></td>
         <td>${esc(v.Permission)}</td>
         <td><span class="badge ${isDone ? 'b-ok' : 'b-hot'}">${esc(v.Status)}</span></td>
