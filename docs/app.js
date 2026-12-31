@@ -487,7 +487,11 @@
       const u = new URL(window.location.href);
       u.searchParams.set("panel", m);
       u.searchParams.delete("qr");
-      window.history.replaceState({}, "", u.toString());
+      if (m === "admin" && !_fromPopState) {
+        window.history.pushState({ ssMode: m, ssSection: "home" }, "", u.toString());
+      } else {
+        window.history.replaceState({ ssMode: m, ssSection: "home" }, "", u.toString());
+      }
     } catch (e) {}
   }
 
@@ -505,7 +509,60 @@
     return { mode: "customer", section: "home" };
   }
 
+  let _fromPopState = false;
+  function pushNavHistory(mode, section) {
+    if (_fromPopState) return;
+    try {
+      const st = window.history.state || {};
+      if (st.ssMode === mode && st.ssSection === section) return;
+      window.history.pushState({ ssMode: mode, ssSection: section }, "", window.location.href);
+    } catch (e) {}
+  }
+
+  function closeTopOverlayIfOpen() {
+    const openModals = Array.from(document.querySelectorAll(".top5-backdrop.open"));
+    if (openModals.length) {
+      openModals[openModals.length - 1].classList.remove("open");
+      return true;
+    }
+    const drawer = document.querySelector(".drawer.open");
+    if (drawer) {
+      closeDrawer();
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener("popstate", e => {
+    _fromPopState = true;
+    try {
+      // 1. Always close any open modal or 3-dot drawer first
+      if (closeTopOverlayIfOpen()) {
+        window.history.pushState({ ssMode: currentMode, ssSection: currentSection }, "", window.location.href);
+        return;
+      }
+      // 2. If inside a Customer sub-panel -> go cleanly back to Customer Home
+      if (currentMode === "customer" && currentSection !== "home") {
+        openCust("home");
+        return;
+      }
+      // 3. If in Admin mode -> go cleanly back to Customer Home
+      if (currentMode === "admin") {
+        setMode("customer", true);
+        return;
+      }
+      // 4. Otherwise follow history target if valid
+      const target = e.state;
+      if (target && target.ssMode === "customer" && target.ssSection) {
+        openCust(target.ssSection, true);
+      }
+    } finally {
+      _fromPopState = false;
+    }
+  });
+
   function openCust(id, skipScroll) {
+    const prev = currentSection;
     currentSection = id;
     document.getElementById("custHome")?.classList.toggle("hidden", id !== "home");
     document.querySelectorAll("[data-c-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.cPanel !== id));
@@ -517,6 +574,7 @@
       saveState();
       setupQR();
     }
+    if (id !== "home" && prev !== id) pushNavHistory("customer", id);
     saveNav();
     renderDrawerItems();
     if (!skipScroll) window.scrollTo({ top: 0, behavior: "smooth" });
