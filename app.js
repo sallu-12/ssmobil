@@ -251,8 +251,8 @@
     { id: "__directory__", ico: "👥", label: "All Customers" },
     { id: "__pending__", ico: "⏳", label: "Action Queue" },
     { id: "__summary__", ico: "📊", label: "Monthly Summary" },
-    { id: "__csv__", ico: "⬇", label: "Export Customers Excel" },
-    { id: "__pdf__", ico: "🖨", label: "Export Customers PDF" }
+    { id: "__csv__", ico: "⬇", label: "Export Reports (Excel)" },
+    { id: "__pdf__", ico: "🖨", label: "Export Reports (PDF)" }
   ];
 
   function setupScrollTopBtn() {
@@ -430,12 +430,12 @@
         }
         if (target === "__csv__") {
           closeDrawer();
-          exportCustomersCSV();
+          openExportCenterModal("excel");
           return;
         }
         if (target === "__pdf__") {
           closeDrawer();
-          exportCustomersPDF();
+          openExportCenterModal("pdf");
           return;
         }
         if (currentMode === "admin") openAdmin(target);
@@ -766,7 +766,7 @@
         applyAdminSearch();
       });
       bar.querySelector("#adminSortSelect")?.addEventListener("change", () => applyAdminSort());
-      bar.querySelector("#adminExportCsvBtn")?.addEventListener("click", exportCustomersCSV);
+      bar.querySelector("#adminExportCsvBtn")?.addEventListener("click", () => openExportCenterModal("excel"));
       bar.querySelector("#adminBarBackBtn")?.addEventListener("click", () => openAdmin("home"));
       bar.querySelectorAll("[data-jump]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -938,6 +938,196 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     toast(`✅ Exported ${rows.length} customers (Excel Formatted)!`);
+  }
+
+  function getExportDataset(key) {
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    if (key === "coupons") {
+      return {
+        title: "Coupons Report",
+        filename: "SS-Mobile-Coupons",
+        headers: ["#", "Code", "Name", "Phone", "Prize", "Expiry", "Status"],
+        colWidths: [45, 105, 165, 120, 145, 105, 95],
+        rows: state.coupons.map((c, i) => [i + 1, c.Code, c.Name, c.Phone, c.Prize, c.ExpiresAt, c.Status])
+      };
+    }
+    if (key === "videos") {
+      return {
+        title: "Reels / Video Hub Report",
+        filename: "SS-Mobile-Reels",
+        headers: ["#", "Date", "Name", "Phone", "Model", "@InstaID", "Status"],
+        colWidths: [45, 100, 160, 120, 145, 135, 110],
+        rows: state.videos.map((v, i) => [i + 1, v.CreatedAt || "-", v.Name, v.Phone, v.Model, v.InstaID || "-", v.Status])
+      };
+    }
+    if (key === "refs") {
+      return {
+        title: "Referrals Report",
+        filename: "SS-Mobile-Referrals",
+        headers: ["#", "Date", "Referrer", "Code", "Friend", "Friend Phone", "Status"],
+        colWidths: [45, 100, 155, 100, 155, 120, 125],
+        rows: state.referrals.map((r, i) => [i + 1, r.Date || "-", r.OwnerName, r.Code, r.FriendName, r.FriendPhone, r.Status])
+      };
+    }
+    if (key === "bday") {
+      return {
+        title: "Birthdays Report",
+        filename: "SS-Mobile-Birthdays",
+        headers: ["#", "Name", "Phone", "Date of Birth", "@InstaID"],
+        colWidths: [45, 175, 125, 115, 145],
+        rows: state.birthdays.map((b, i) => [i + 1, b.Name, b.Phone, b.DOB || "-", b.InstaID || "-"])
+      };
+    }
+    if (key === "loyalty") {
+      return {
+        title: `Loyalty Cards (${curMonth})`,
+        filename: "SS-Mobile-Loyalty",
+        headers: ["#", "Name", "Phone", "Month", "Visits", "Reward Claimed"],
+        colWidths: [45, 175, 125, 95, 85, 115],
+        rows: (state.loyaltyCards || []).map((c, i) => {
+          const st = Array.isArray(c.Stamps) ? c.Stamps.length : Number(c.Stamps || 0);
+          return [i + 1, c.Name, c.Phone, c.Month, `${st}/5`, c.RewardClaimed ? "Yes" : "No"];
+        })
+      };
+    }
+    if (key === "lucky") {
+      return {
+        title: "Lucky Draw Entries",
+        filename: "SS-Mobile-Lucky-Draw",
+        headers: ["#", "Name", "Phone", "@InstaID", "Reason", "Points", "Winner"],
+        colWidths: [45, 165, 120, 135, 165, 75, 80],
+        rows: state.lucky.map((l, i) => [i + 1, l.Name, l.Phone, l.InstaID || "-", l.Reason, l.Points, l.Winner || "No"])
+      };
+    }
+    // Default: all customers master
+    const rows = getAllCustomersList().sort((a, b) => a.Name.localeCompare(b.Name));
+    return {
+      title: `All Customers Master (${curMonth})`,
+      filename: "SS-Mobile-Customers",
+      headers: ["#", "Name", "Phone", "@InstaID", "DOB", "Coupons", "Reels", "Refs", "Loyalty", "Pts"],
+      colWidths: [45, 175, 125, 140, 105, 80, 75, 70, 85, 70],
+      rows: rows.map((r, i) => [i + 1, r.Name, r.Phone || "-", r.InstaID || "-", r.DOB || "-", r.Coupons, r.Reels, r.Referrals, `${r.Visits}/5`, r.Points])
+    };
+  }
+
+  function runExport(key, format) {
+    const ds = getExportDataset(key);
+    const stamp = isoDate(new Date());
+    if (format === "pdf") {
+      const win = window.open("", "_blank");
+      if (!win) return toast("⚠️ Popup blocked — allow popups for PDF!");
+      const trs = ds.rows.map(r => `<tr>${r.map(c => `<td>${esc(String(c ?? "-"))}</td>`).join("")}</tr>`).join("");
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>SS Mobile Shop — ${esc(ds.title)}</title>
+        <style>
+          *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+          body{margin:0;padding:22px;color:#0f172a;background:#fff;}
+          .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:14px;}
+          .hdr h1{margin:0;font-size:18px;} .hdr small{color:#475569;font-size:11px;}
+          table{width:100%;border-collapse:collapse;font-size:11px;}
+          th{background:#0f172a;color:#fff;text-align:left;padding:7px 8px;white-space:nowrap;}
+          td{padding:6px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;}
+          tr:nth-child(even) td{background:#f8fafc;}
+          .ft{margin-top:14px;font-size:10px;color:#64748b;text-align:center;}
+          @media print{body{padding:10px;} @page{size:A4 landscape;margin:10mm;}}
+        </style></head><body>
+        <div class="hdr"><div><h1>SS Mobile Shop — ${esc(ds.title)}</h1><small>${esc(state.config.CITY || "Bharat Nagar, Nagpur")} • Total Records: ${ds.rows.length}</small></div><small>Date: ${stamp}</small></div>
+        <table><thead><tr>${ds.headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${trs || `<tr><td colspan="${ds.headers.length}" style="text-align:center;padding:16px;color:#64748b;">No records.</td></tr>`}</tbody></table>
+        <div class="ft">SS Mobile Shop Official Rewards • Admin Export</div>
+        <script>window.onload=function(){setTimeout(function(){window.print();},250);};</script></body></html>`);
+      win.document.close();
+      toast(`🖨 Opened ${ds.title} (PDF)`);
+      return;
+    }
+    const bodyRows = ds.rows.map((row, ri) =>
+      `<tr style="background:${ri % 2 === 1 ? "#f8fafc" : "#ffffff"};">${row.map((c, ci) =>
+        `<td style="border:1px solid #cbd5e1;padding:6px;${ci === 0 ? "text-align:center;" : ""}mso-number-format:'\\@';">${esc(String(c ?? "-"))}</td>`
+      ).join("")}</tr>`
+    ).join("");
+    const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt;}</style></head>
+      <body><table>
+        <colgroup>${ds.colWidths.map(w => `<col width="${w}" style="width:${w}px;">`).join("")}</colgroup>
+        <thead>
+          <tr><th colspan="${ds.headers.length}" style="background:#1e1b4b;color:#fff;font-size:13pt;padding:10px;text-align:left;border:1px solid #0f172a;">SS Mobile Shop — ${esc(ds.title)} (${stamp})</th></tr>
+          <tr>${ds.headers.map(h => `<th style="background:#0f172a;color:#fff;padding:8px 6px;border:1px solid #0f172a;font-weight:bold;text-align:left;white-space:nowrap;">${esc(h)}</th>`).join("")}</tr>
+        </thead><tbody>${bodyRows}</tbody></table></body></html>`;
+    const blob = new Blob(["\uFEFF" + xls], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${ds.filename}-${stamp}.xls`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast(`✅ Downloaded ${ds.title} (Excel)`);
+  }
+
+  let _exportFmt = "excel";
+  let _exportMoreOpen = false;
+  function openExportCenterModal(defaultFmt) {
+    _exportFmt = defaultFmt === "pdf" ? "pdf" : "excel";
+    let bd = document.getElementById("exportCenterBackdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "exportCenterBackdrop";
+      bd.className = "top5-backdrop";
+      bd.innerHTML = `
+        <div class="top5-modal" style="max-width:400px;padding:16px 16px 14px;border-radius:20px;">
+          <div class="top5-head" style="margin-bottom:10px;">
+            <h3 style="font-size:16px;font-weight:800;">⬇ Export Reports</h3>
+            <button type="button" class="drawer-close" id="exportCenterClose" aria-label="Close" style="width:30px;height:30px;font-size:14px;">✕</button>
+          </div>
+          <div id="exportCenterBody"></div>
+        </div>`;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.querySelector("#exportCenterClose")?.addEventListener("click", () => bd.classList.remove("open"));
+    }
+    renderExportCenterBody();
+    bd.classList.add("open");
+    pushOverlayHistory("export");
+  }
+
+  function renderExportCenterBody() {
+    const body = document.getElementById("exportCenterBody");
+    if (!body) return;
+    const moreItems = [
+      { key: "coupons", label: "🎁 Coupons", cnt: state.coupons.length },
+      { key: "videos", label: "📸 Reels / Videos", cnt: state.videos.length },
+      { key: "refs", label: "🤝 Referrals", cnt: state.referrals.length },
+      { key: "bday", label: "🎂 Birthdays", cnt: state.birthdays.length },
+      { key: "loyalty", label: "💳 Loyalty Cards", cnt: (state.loyaltyCards || []).length },
+      { key: "lucky", label: "🏆 Lucky Draw", cnt: state.lucky.length }
+    ];
+    body.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:11px;">
+        <button type="button" class="btn ${_exportFmt === "excel" ? "btn-primary" : "btn-ghost"} btn-sm" data-exp-fmt="excel" style="min-height:36px;">📊 Excel (.xls)</button>
+        <button type="button" class="btn ${_exportFmt === "pdf" ? "btn-primary" : "btn-ghost"} btn-sm" data-exp-fmt="pdf" style="min-height:36px;">🖨 PDF (Print)</button>
+      </div>
+      <button type="button" class="btn btn-primary" data-exp-run="all" style="width:100%;min-height:40px;font-size:13px;justify-content:space-between;padding:0 14px;">
+        <span>👥 All Customers (Master)</span>
+        <span style="opacity:.85;font-size:11.5px;">${getAllCustomersList().length} rows</span>
+      </button>
+      <button type="button" class="dt-more-btn" id="expMoreToggle" style="margin-top:9px;padding:7px 10px;">
+        ${_exportMoreOpen ? "Hide Section Reports ▴" : "More Options (Coupons, Reels, Referrals...) ▾"}
+      </button>
+      ${_exportMoreOpen ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+        ${moreItems.map(it => `
+          <button type="button" class="btn btn-ghost btn-sm" data-exp-run="${it.key}" style="justify-content:space-between;padding:7px 10px;font-size:11.5px;">
+            <span>${it.label}</span><b style="color:var(--accent);">${it.cnt}</b>
+          </button>`).join("")}
+      </div>` : ""}`;
+    body.querySelectorAll("[data-exp-fmt]").forEach(btn => {
+      btn.addEventListener("click", () => { _exportFmt = btn.dataset.expFmt; renderExportCenterBody(); });
+    });
+    body.querySelector("#expMoreToggle")?.addEventListener("click", () => {
+      _exportMoreOpen = !_exportMoreOpen;
+      renderExportCenterBody();
+    });
+    body.querySelectorAll("[data-exp-run]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        runExport(btn.dataset.expRun, _exportFmt);
+        document.getElementById("exportCenterBackdrop")?.classList.remove("open");
+      });
+    });
   }
 
   function exportCustomersPDF() {
