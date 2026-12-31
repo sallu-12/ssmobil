@@ -251,7 +251,7 @@
     { id: "__directory__", ico: "👥", label: "All Customers" },
     { id: "__pending__", ico: "⏳", label: "Action Queue" },
     { id: "__summary__", ico: "📊", label: "Monthly Summary" },
-    { id: "__csv__", ico: "⬇", label: "Export Customers CSV" },
+    { id: "__csv__", ico: "⬇", label: "Export Customers Excel" },
     { id: "__pdf__", ico: "🖨", label: "Export Customers PDF" }
   ];
 
@@ -886,6 +886,8 @@
     });
 
     const rows = Object.values(map).sort((a, b) => a.Name.localeCompare(b.Name));
+    // Styled Excel (.xls) workbook with explicit wide columns, borders & zero cut-off text!
+    const colWidths = [55, 175, 125, 145, 105, 95, 95, 95, 85, 115, 85];
     const headers = [
       "Sr No",
       "Customer Name",
@@ -894,39 +896,48 @@
       "Date of Birth",
       "Total Coupons",
       "Active Coupons",
-      "Reels Submitted",
+      "Reels",
       "Referrals",
-      "Loyalty Visits (" + curMonth + ")",
-      "Lucky Points"
+      "Loyalty (" + curMonth + ")",
+      "Lucky Pts"
     ];
-    const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
-    const phoneCell = p => p ? `="${p}"` : `""`; // Prevents Excel scientific notation (9.87E+09)
-    const dobCell = d => d ? `="${d}"` : `""`;   // Prevents Excel date scrambling
-    const lines = [
-      headers.map(q).join(","),
-      ...rows.map((r, i) => [
-        i + 1,
-        q(r.Name),
-        phoneCell(r.Phone),
-        q(r.InstaID || "-"),
-        dobCell(r.DOB || "-"),
-        r.Coupons,
-        r.ActiveCoupons,
-        r.Reels,
-        r.Referrals,
-        q(`${r.Visits}/5`),
-        r.Points
-      ].join(","))
-    ];
-    // UTF-8 BOM + CRLF so Microsoft Excel & Google Sheets open columns perfectly!
-    const csv = "\uFEFF" + lines.join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const bodyRows = rows.map((r, i) => {
+      const bg = i % 2 === 1 ? "#f8fafc" : "#ffffff";
+      return `<tr style="background:${bg};">
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${i + 1}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">${esc(r.Name)}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;mso-number-format:'\\@';">${esc(r.Phone || "-")}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;">${esc(r.InstaID || "-")}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;mso-number-format:'\\@';">${esc(r.DOB || "-")}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${r.Coupons}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${r.ActiveCoupons}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${r.Reels}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${r.Referrals}</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;mso-number-format:'\\@';">${r.Visits}/5</td>
+        <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:bold;">${r.Points}</td>
+      </tr>`;
+    }).join("");
+
+    const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt;}</style></head>
+      <body>
+        <table>
+          <colgroup>${colWidths.map(w => `<col width="${w}" style="width:${w}px;">`).join("")}</colgroup>
+          <thead>
+            <tr><th colspan="11" style="background:#1e1b4b;color:#ffffff;font-size:14pt;padding:10px;text-align:left;border:1px solid #0f172a;">SS Mobile Shop — Customers Report (${esc(curMonth)})</th></tr>
+            <tr>${headers.map(h => `<th style="background:#0f172a;color:#ffffff;padding:8px 6px;border:1px solid #0f172a;font-weight:bold;text-align:left;white-space:nowrap;">${esc(h)}</th>`).join("")}</tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </body></html>`;
+
+    const blob = new Blob(["\uFEFF" + xls], { type: "application/vnd.ms-excel;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `SS-Mobile-Customers-${isoDate(new Date())}.csv`;
+    a.download = `SS-Mobile-Customers-${isoDate(new Date())}.xls`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    toast(`✅ Exported ${rows.length} customers (Excel Ready)!`);
+    toast(`✅ Exported ${rows.length} customers (Excel Formatted)!`);
   }
 
   function exportCustomersPDF() {
