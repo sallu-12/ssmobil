@@ -1252,7 +1252,7 @@
     const refPct = totalRefs ? Math.round((doneRefs / totalRefs) * 100) : 0;
 
     const loyCards = (state.loyaltyCards || []).filter(c => c.Month === curMonth);
-    const loyUnlocked = loyCards.filter(c => (c.Stamps || []).length >= 5).length;
+    const loyUnlocked = loyCards.filter(c => (Array.isArray(c.Stamps) ? c.Stamps.length : Number(c.Stamps || 0)) >= 5).length;
     const loyPct = loyCards.length ? Math.round((loyUnlocked / loyCards.length) * 100) : 0;
 
     const mw = (state.monthlyWinner && state.monthlyWinner.month === curMonth) ? state.monthlyWinner : null;
@@ -1261,10 +1261,10 @@
       `🎁 Coupons Claimed: ${usedCoupons}/${totalCoupons} (${couponPct}%)`,
       `📸 Reels Verified: ${sharedReels}/${totalReels} (${reelPct}%)`,
       `🤝 Referrals Approved: ${doneRefs}/${totalRefs} (${refPct}%)`,
-      `💳 Loyalty 5/5 Unlocked: ${loyUnlocked}/${loyCards.length}`,
+      `💳 Loyalty Completed (5/5): ${loyUnlocked}/${loyCards.length}`,
       `🎂 Birthdays Saved: ${state.birthdays.length}`,
       `📱 QR Scans: ${Number(state.qrScanCount || 0)}`,
-      `🏆 Winner: ${mw ? mw.Name : "Not picked yet"}`
+      `🏆 Winner: ${mw ? mw.Name : "Pending Draw"}`
     ].join("\n");
 
     let bd = document.getElementById("monthlySumBackdrop");
@@ -1305,14 +1305,14 @@
           📅 ${esc(monthLabel)}
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-          ${kpiCard("🎁", "Coupons", `${usedCoupons}/${totalCoupons}`, `${activeCoupons} still active`, couponPct, "#8b5cf6")}
-          ${kpiCard("📸", "Reels", `${sharedReels}/${totalReels}`, `${postedReels} posted • awaiting verify`, reelPct, "#f97316")}
-          ${kpiCard("🤝", "Referrals", `${doneRefs}/${totalRefs}`, `${totalRefs - doneRefs} pending approval`, refPct, "#0ea5e9")}
-          ${kpiCard("💳", "Loyalty 5/5", `${loyUnlocked}/${loyCards.length}`, `${loyCards.length} active cards`, loyPct, "#10b981")}
+          ${kpiCard("🎁", "Coupons", `${usedCoupons}/${totalCoupons}`, `${usedCoupons} claimed • ${activeCoupons} active`, couponPct, "#8b5cf6")}
+          ${kpiCard("📸", "Reels", `${sharedReels}/${totalReels}`, `${sharedReels} verified • ${postedReels} awaiting`, reelPct, "#f97316")}
+          ${kpiCard("🤝", "Referrals", `${doneRefs}/${totalRefs}`, `${doneRefs} approved • ${totalRefs - doneRefs} pending`, refPct, "#0ea5e9")}
+          ${kpiCard("💳", "Loyalty 5/5", `${loyUnlocked}/${loyCards.length}`, `${loyUnlocked} completed • ${loyCards.length} total`, loyPct, "#10b981")}
         </div>
         <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
           <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🎂 Birthdays Saved</span><b>${state.birthdays.length}</b></div>
-          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">📱 QR Scans / Opens</span><b>${Number(state.qrScanCount || 0)}</b></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">📱 QR Scans</span><b>${Number(state.qrScanCount || 0)}</b></div>
           <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🏆 Monthly Winner</span><b>${mw ? esc(mw.Name) : "Pending"}</b></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
