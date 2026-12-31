@@ -49,47 +49,83 @@
       { Code: "SS-1L52Q", Name: "Pooja Jadhav", Phone: "9876508888", Prize: "₹40 Cover Off", ExpiresAt: isoDate(addDays(new Date(), 7)), Status: "Active" },
       { Code: "SS-9A63Z", Name: "Sagar Gaikwad", Phone: "9876510011", Prize: "Free Stand", ExpiresAt: isoDate(addDays(new Date(), 4)), Status: "Active" },
       { Code: "SS-4F27M", Name: "Riya Shinde", Phone: "9876510022", Prize: "₹30 Cash Off", ExpiresAt: isoDate(addDays(new Date(), 1)), Status: "Used" },
-      { Code: "SS-8T49P", Name: "Omkar Bhosale", Phone: "9876510033", Prize: "Free Cleaning", ExpiresAt: isoDate(addDays(new Date(), 6)), Status: "Active" }
+      { Code: "SS-8T49P", Name: "Omkar Bhosale", Phone: "9876510033", Prize: "Free Cleaning", ExpiresAt: isoDate(addDays(new Date(), 6)), Status: "Active" },
+      { Code: "SS-2H84L", Name: "Ananya More", Phone: "9876510044", Prize: "₹50 Cash Off", ExpiresAt: isoDate(addDays(new Date(), 7)), Status: "Active" },
+      { Code: "SS-6V19D", Name: "Nikhil Chavan", Phone: "9876510055", Prize: "₹40 Cover Off", ExpiresAt: isoDate(addDays(new Date(), 5)), Status: "Active" },
+      { Code: "SS-3K72G", Name: "Kavya Iyer", Phone: "9876510066", Prize: "Free Stand", ExpiresAt: isoDate(addDays(new Date(), 4)), Status: "Used" },
+      { Code: "SS-5N31S", Name: "Pranav Deshpande", Phone: "9876510077", Prize: "₹30 Cash Off", ExpiresAt: isoDate(addDays(new Date(), 6)), Status: "Active" },
+      { Code: "SS-7B58R", Name: "Meera Sawant", Phone: "9876510088", Prize: "₹20 Glass Off", ExpiresAt: isoDate(addDays(new Date(), 3)), Status: "Active" },
+      { Code: "SS-1W96J", Name: "Deepak Yadav", Phone: "9876510099", Prize: "Free Cleaning", ExpiresAt: isoDate(addDays(new Date(), 2)), Status: "Used" }
     ],
     referrals: [
       { ID: "REF-101", OwnerName: "Rahul Deshmukh", OwnerPhone: "9876501111", Code: "RAHU111", FriendName: "Rohan Joshi", FriendPhone: "9876509988", Date: isoDate(new Date()), Status: "Redeemed", PointsGiven: true },
       { ID: "REF-102", OwnerName: "Sneha Patil", OwnerPhone: "9876502222", Code: "SNEH222", FriendName: "Pooja Jadhav", FriendPhone: "9876508888", Date: isoDate(new Date()), Status: "Pending Approval", PointsGiven: false },
-      { ID: "REF-103", OwnerName: "Aakash Verma", OwnerPhone: "9876503333", Code: "AAKA333", FriendName: "Karan Mehta", FriendPhone: "9876507777", Date: isoDate(addDays(new Date(), -2)), Status: "Redeemed", PointsGiven: true }
+      { ID: "REF-103", OwnerName: "Aakash Verma", OwnerPhone: "9876503333", Code: "AAKA333", FriendName: "Karan Mehta", FriendPhone: "9876507777", Date: isoDate(addDays(new Date(), -2)), Status: "Redeemed", PointsGiven: true },
+      { ID: "REF-104", OwnerName: "Priya Kale", OwnerPhone: "9876504444", Code: "PRIY444", FriendName: "Ananya More", FriendPhone: "9876510044", Date: isoDate(addDays(new Date(), -1)), Status: "Redeemed", PointsGiven: true },
+      { ID: "REF-105", OwnerName: "Vikas Sharma", OwnerPhone: "9876506666", Code: "VIKA666", FriendName: "Nikhil Chavan", FriendPhone: "9876510055", Date: isoDate(new Date()), Status: "Pending Approval", PointsGiven: false },
+      { ID: "REF-106", OwnerName: "Sagar Gaikwad", OwnerPhone: "9876510011", Code: "SAGA011", FriendName: "Deepak Yadav", FriendPhone: "9876510099", Date: isoDate(addDays(new Date(), -3)), Status: "Redeemed", PointsGiven: true },
+      { ID: "REF-107", OwnerName: "Omkar Bhosale", OwnerPhone: "9876510033", Code: "OMKA033", FriendName: "Pranav Deshpande", FriendPhone: "9876510077", Date: isoDate(new Date()), Status: "Pending Approval", PointsGiven: false },
+      { ID: "REF-108", OwnerName: "Neha Pawar", OwnerPhone: "9876505555", Code: "NEHA555", FriendName: "Meera Sawant", FriendPhone: "9876510088", Date: isoDate(addDays(new Date(), -4)), Status: "Redeemed", PointsGiven: true }
     ],
     refOwners: [
       { Code: "RAHU111", Name: "Rahul Deshmukh", Phone: "9876501111" },
       { Code: "SNEH222", Name: "Sneha Patil", Phone: "9876502222" },
-      { Code: "AAKA333", Name: "Aakash Verma", Phone: "9876503333" }
+      { Code: "AAKA333", Name: "Aakash Verma", Phone: "9876503333" },
+      { Code: "PRIY444", Name: "Priya Kale", Phone: "9876504444" },
+      { Code: "VIKA666", Name: "Vikas Sharma", Phone: "9876506666" },
+      { Code: "SAGA011", Name: "Sagar Gaikwad", Phone: "9876510011" },
+      { Code: "OMKA033", Name: "Omkar Bhosale", Phone: "9876510033" },
+      { Code: "NEHA555", Name: "Neha Pawar", Phone: "9876505555" }
     ],
     birthdays: [
       { ID: "BD-101", Name: "Rahul Deshmukh", Phone: "9876501111", DOB: isoDate(new Date()), InstaID: "@rahul_d07" },
       { ID: "BD-102", Name: "Aakash Verma", Phone: "9876503333", DOB: "2002-09-02", InstaID: "@aakash_v22" },
       { ID: "BD-103", Name: "Priya Kale", Phone: "9876504444", DOB: "2000-04-18", InstaID: "@priya_kale" },
-      { ID: "BD-104", Name: "Neha Pawar", Phone: "9876505555", DOB: "1999-11-25", InstaID: "@neha.pawar" }
+      { ID: "BD-104", Name: "Neha Pawar", Phone: "9876505555", DOB: "1999-11-25", InstaID: "@neha.pawar" },
+      { ID: "BD-105", Name: "Ananya More", Phone: "9876510044", DOB: isoDate(new Date()), InstaID: "@ananya.more" },
+      { ID: "BD-106", Name: "Nikhil Chavan", Phone: "9876510055", DOB: "2001-06-14", InstaID: "@nikhil_c55" },
+      { ID: "BD-107", Name: "Kavya Iyer", Phone: "9876510066", DOB: "2003-02-28", InstaID: "@kavya_iyer" },
+      { ID: "BD-108", Name: "Pranav Deshpande", Phone: "9876510077", DOB: "1998-08-10", InstaID: "@pranav_d77" },
+      { ID: "BD-109", Name: "Meera Sawant", Phone: "9876510088", DOB: "2000-12-03", InstaID: "@meera.sawant" }
     ],
     videos: [
       { ID: "VID-101", CreatedAt: isoDate(new Date()), Name: "Rahul Deshmukh", Phone: "9876501111", Model: "iPhone 15 128GB", InstaID: "@rahul_d07", Permission: "Yes", PhotoURL: "", Status: "Shared", PointsGiven: true },
       { ID: "VID-102", CreatedAt: isoDate(new Date()), Name: "Vikas Sharma", Phone: "9876506666", Model: "Vivo V40 Pro", InstaID: "@vikas_sharma99", Permission: "Yes", PhotoURL: "", Status: "Pending Post", PointsGiven: false },
       { ID: "VID-103", CreatedAt: isoDate(addDays(new Date(), -1)), Name: "Sneha Patil", Phone: "9876502222", Model: "Samsung S24 FE", InstaID: "@sneha.clicks", Permission: "Yes", PhotoURL: "", Status: "Posted", PointsGiven: false },
-      { ID: "VID-104", CreatedAt: isoDate(addDays(new Date(), -2)), Name: "Karan Mehta", Phone: "9876507777", Model: "OnePlus Nord 4", InstaID: "@karan_m77", Permission: "Yes", PhotoURL: "", Status: "Shared", PointsGiven: true }
+      { ID: "VID-104", CreatedAt: isoDate(addDays(new Date(), -2)), Name: "Karan Mehta", Phone: "9876507777", Model: "OnePlus Nord 4", InstaID: "@karan_m77", Permission: "Yes", PhotoURL: "", Status: "Shared", PointsGiven: true },
+      { ID: "VID-105", CreatedAt: isoDate(new Date()), Name: "Ananya More", Phone: "9876510044", Model: "iPhone 16 128GB", InstaID: "@ananya.more", Permission: "Yes", PhotoURL: "", Status: "Pending Post", PointsGiven: false },
+      { ID: "VID-106", CreatedAt: isoDate(addDays(new Date(), -1)), Name: "Omkar Bhosale", Phone: "9876510033", Model: "Realme GT 6T", InstaID: "@omkar_b33", Permission: "Yes", PhotoURL: "", Status: "Posted", PointsGiven: false },
+      { ID: "VID-107", CreatedAt: isoDate(addDays(new Date(), -3)), Name: "Sagar Gaikwad", Phone: "9876510011", Model: "Redmi Note 14 Pro", InstaID: "@sagar_g11", Permission: "Yes", PhotoURL: "", Status: "Shared", PointsGiven: true },
+      { ID: "VID-108", CreatedAt: isoDate(new Date()), Name: "Riya Shinde", Phone: "9876510022", Model: "Oppo Reno 12", InstaID: "@riya_s22", Permission: "Yes", PhotoURL: "", Status: "Pending Post", PointsGiven: false },
+      { ID: "VID-109", CreatedAt: isoDate(addDays(new Date(), -2)), Name: "Nikhil Chavan", Phone: "9876510055", Model: "Nothing Phone 2a", InstaID: "@nikhil_c55", Permission: "Yes", PhotoURL: "", Status: "Shared", PointsGiven: true }
     ],
     lucky: [
       { ID: "LD-1", Name: "Rahul Deshmukh", Phone: "9876501111", InstaID: "@rahul_d07", Reason: "Unboxing Reel + Tag", Points: 4, Winner: "No" },
       { ID: "LD-2", Name: "Sneha Patil", Phone: "9876502222", InstaID: "@sneha.clicks", Reason: "Friend Referral", Points: 3, Winner: "No" },
       { ID: "LD-3", Name: "Aakash Verma", Phone: "9876503333", InstaID: "@aakash_v22", Reason: "Friend Referral", Points: 2, Winner: "No" },
       { ID: "LD-4", Name: "Karan Mehta", Phone: "9876507777", InstaID: "@karan_m77", Reason: "Verified Insta Tag", Points: 2, Winner: "No" },
-      { ID: "LD-5", Name: "Vikas Sharma", Phone: "9876506666", InstaID: "@vikas_sharma99", Reason: "Story Repost", Points: 1, Winner: "No" }
+      { ID: "LD-5", Name: "Vikas Sharma", Phone: "9876506666", InstaID: "@vikas_sharma99", Reason: "Story Repost", Points: 1, Winner: "No" },
+      { ID: "LD-6", Name: "Priya Kale", Phone: "9876504444", InstaID: "@priya_kale", Reason: "Friend Referral", Points: 2, Winner: "No" },
+      { ID: "LD-7", Name: "Sagar Gaikwad", Phone: "9876510011", InstaID: "@sagar_g11", Reason: "Unboxing Reel + Tag", Points: 2, Winner: "No" },
+      { ID: "LD-8", Name: "Nikhil Chavan", Phone: "9876510055", InstaID: "@nikhil_c55", Reason: "Verified Insta Tag", Points: 2, Winner: "No" },
+      { ID: "LD-9", Name: "Neha Pawar", Phone: "9876505555", InstaID: "@neha.pawar", Reason: "Friend Referral", Points: 2, Winner: "No" },
+      { ID: "LD-10", Name: "Omkar Bhosale", Phone: "9876510033", InstaID: "@omkar_b33", Reason: "Story Repost", Points: 1, Winner: "No" }
     ],
     monthlyWinner: null,
     manualTop3: null,
     loyaltyCards: [
       { Phone: "9876501111", Name: "Rahul Deshmukh", Month: isoDate(new Date()).slice(0, 7), Stamps: 4, LastStampDate: isoDate(addDays(new Date(), -1)), RewardClaimed: false },
       { Phone: "9876502222", Name: "Sneha Patil", Month: isoDate(new Date()).slice(0, 7), Stamps: 5, LastStampDate: isoDate(new Date()), RewardClaimed: false },
-      { Phone: "9876503333", Name: "Aakash Verma", Month: isoDate(new Date()).slice(0, 7), Stamps: 2, LastStampDate: isoDate(addDays(new Date(), -3)), RewardClaimed: false }
+      { Phone: "9876503333", Name: "Aakash Verma", Month: isoDate(new Date()).slice(0, 7), Stamps: 2, LastStampDate: isoDate(addDays(new Date(), -3)), RewardClaimed: false },
+      { Phone: "9876504444", Name: "Priya Kale", Month: isoDate(new Date()).slice(0, 7), Stamps: 3, LastStampDate: isoDate(addDays(new Date(), -2)), RewardClaimed: false },
+      { Phone: "9876505555", Name: "Neha Pawar", Month: isoDate(new Date()).slice(0, 7), Stamps: 5, LastStampDate: isoDate(addDays(new Date(), -1)), RewardClaimed: true },
+      { Phone: "9876506666", Name: "Vikas Sharma", Month: isoDate(new Date()).slice(0, 7), Stamps: 1, LastStampDate: isoDate(addDays(new Date(), -4)), RewardClaimed: false },
+      { Phone: "9876507777", Name: "Karan Mehta", Month: isoDate(new Date()).slice(0, 7), Stamps: 4, LastStampDate: isoDate(addDays(new Date(), -2)), RewardClaimed: false },
+      { Phone: "9876510011", Name: "Sagar Gaikwad", Month: isoDate(new Date()).slice(0, 7), Stamps: 3, LastStampDate: isoDate(addDays(new Date(), -1)), RewardClaimed: false }
     ]
   };
 
-  const STORE_KEY = "ss_mobile_6feat_v7";
+  const STORE_KEY = "ss_mobile_6feat_v8";
   const isGAS = typeof google !== "undefined" && google.script && google.script.run;
   let state = loadState();
   let currentPrize = PRIZES[0].label;
