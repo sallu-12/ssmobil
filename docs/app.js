@@ -407,6 +407,7 @@
     renderDrawerItems();
     document.getElementById("drawerBackdrop")?.classList.add("open");
     document.getElementById("appDrawer")?.classList.add("open");
+    pushOverlayHistory("drawer");
   }
   function closeDrawer() {
     document.getElementById("drawerBackdrop")?.classList.remove("open");
@@ -510,12 +511,18 @@
   }
 
   let _fromPopState = false;
+  function pushOverlayHistory(tag) {
+    if (_fromPopState) return;
+    try {
+      window.history.pushState({ ssOverlay: tag || "modal", ssMode: currentMode, ssSection: currentSection }, "", window.location.href);
+    } catch (e) {}
+  }
   function pushNavHistory(mode, section) {
     if (_fromPopState) return;
     try {
       const st = window.history.state || {};
-      if (st.ssMode === mode && st.ssSection === section) return;
-      window.history.pushState({ ssMode: mode, ssSection: section }, "", window.location.href);
+      if (st.ssMode === mode && st.ssSection === section && !st.ssOverlay) return;
+      window.history.pushState({ ssGuard: "app", ssMode: mode, ssSection: section }, "", window.location.href);
     } catch (e) {}
   }
 
@@ -525,37 +532,35 @@
       openModals[openModals.length - 1].classList.remove("open");
       return true;
     }
-    const drawer = document.querySelector(".drawer.open");
-    if (drawer) {
+    const drawer = document.getElementById("appDrawer");
+    if (drawer && drawer.classList.contains("open")) {
       closeDrawer();
       return true;
     }
     return false;
   }
 
-  window.addEventListener("popstate", e => {
+  window.addEventListener("popstate", () => {
     _fromPopState = true;
     try {
       // 1. Always close any open modal or 3-dot drawer first
       if (closeTopOverlayIfOpen()) {
-        window.history.pushState({ ssMode: currentMode, ssSection: currentSection }, "", window.location.href);
+        window.history.pushState({ ssGuard: "app", ssMode: currentMode, ssSection: currentSection }, "", window.location.href);
         return;
       }
-      // 2. If inside a Customer sub-panel -> go cleanly back to Customer Home
+      // 2. If inside a Customer sub-panel -> return smoothly to Customer Home & stay inside app
       if (currentMode === "customer" && currentSection !== "home") {
         openCust("home");
+        window.history.pushState({ ssGuard: "app", ssMode: "customer", ssSection: "home" }, "", window.location.href);
         return;
       }
-      // 3. If in Admin mode -> go cleanly back to Customer Home
+      // 3. If in Admin mode -> return smoothly to Customer Home & stay inside app
       if (currentMode === "admin") {
         setMode("customer", true);
+        window.history.pushState({ ssGuard: "app", ssMode: "customer", ssSection: "home" }, "", window.location.href);
         return;
       }
-      // 4. Otherwise follow history target if valid
-      const target = e.state;
-      if (target && target.ssMode === "customer" && target.ssSection) {
-        openCust(target.ssSection, true);
-      }
+      // 4. Already on Customer Home with nothing open -> allow normal browser Back exit
     } finally {
       _fromPopState = false;
     }
@@ -1519,6 +1524,11 @@
     }
     setupAppMenu();
     injectAdminAllButton();
+    try {
+      // Seed a root guard entry so mobile Back never exits the site from a sub-panel, modal, or drawer!
+      window.history.replaceState({ ssGuard: "root" }, "", window.location.href);
+      window.history.pushState({ ssGuard: "app", ssMode: currentMode, ssSection: currentSection }, "", window.location.href);
+    } catch (e) {}
     setupTop5Button();
     setupHowItWorks();
     bindForms();
