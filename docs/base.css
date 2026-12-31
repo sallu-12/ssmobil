@@ -915,8 +915,10 @@ body {
 }
 .admin-search-clear.show { display: grid; }
 .admin-sort-sel {
-  height: 32px;
+  height: 36px;
+  line-height: 34px;
   padding: 0 8px;
+  margin: 0;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--card-2);
@@ -927,6 +929,9 @@ body {
   cursor: pointer;
   outline: none;
   flex-shrink: 0;
+  vertical-align: middle;
+  align-self: center;
+  box-sizing: border-box;
 }
 .admin-sort-sel:focus { border-color: var(--accent); }
 .admin-sort-sel option { background: var(--bg-2); color: var(--text); }
@@ -2159,10 +2164,12 @@ tr:last-child td { border-bottom: none; }
   }
   .admin-sort-sel {
     height: 34px;
-    max-width: 68px;
-    padding: 0 4px;
-    font-size: 10.5px;
+    line-height: 32px;
+    max-width: 72px;
+    padding: 0 5px;
+    font-size: 11px;
     border-radius: 9px;
+    text-align: center;
   }
   #adminExportCsvBtn {
     height: 34px !important;
