@@ -2033,7 +2033,7 @@
         const msg = `Happy Birthday ${b.Name} ji! 🎂 SS Mobile Shop ki taraf se aapko ek Special Birthday Gift (Code: ${code}) — agle 10 din mein dukaan pe aake claim karein!`;
         return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;padding:16px;">
           <div><strong>🎉 ${esc(b.Name)}</strong><div style="font-size:12.5px;color:var(--muted);">${esc(b.Phone)} • Code: <b>${code}</b></div></div>
-          <a class="btn btn-wa btn-sm" href="${wa(b.Phone, msg)}" target="_blank">Send Gift Msg</a>
+          <a class="btn btn-wa btn-sm" href="${wa(b.Phone, msg)}" target="_blank">Send Gift</a>
         </div>`;
       }).join("") : `<p style="color:var(--muted);font-size:13.5px;margin-bottom:14px;">Aaj kisi ka birthday nahi hai.</p>`;
 

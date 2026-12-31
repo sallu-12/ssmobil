@@ -2204,7 +2204,23 @@ tr:last-child td { border-bottom: none; }
     justify-content: center;
   }
   .panel-head .btn-sm {
-    min-height: 38px;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+  }
+  /* Global sleek compact buttons inside ALL Admin panels & modals on mobile */
+  #adminApp .btn-sm,
+  #adminBdayCards .btn-sm,
+  .top5-modal .btn-sm {
+    min-height: 27px !important;
+    height: 27px !important;
+    padding: 0 9px !important;
+    font-size: 10.5px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
   #adminAllBtn, #adminPendingBtn {
     width: 100% !important;
