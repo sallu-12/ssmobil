@@ -1422,7 +1422,7 @@
           <div class="pending-sub">Code: <b>${esc(r.Code)}</b> • ${esc(r.FriendPhone)}</div>
         </div>
         <div class="pending-actions">
-          <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.approveReferral('${esc(r.ID)}')">Approve (+2 Pts)</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.approveReferral('${esc(r.ID)}')">Approve +2</button>
         </div>
       </div>`).join("");
     }
@@ -2013,7 +2013,7 @@
         <td>
           ${done
             ? '<span class="badge b-ok">✓ Redeemed</span>'
-            : `<div style="display:flex;gap:6px;align-items:center;"><span class="badge b-hot">Pending</span><button class="btn btn-primary btn-sm" onclick="window.SS.approveReferral('${esc(r.ID)}')">Approve (+2 Pts)</button></div>`}
+            : `<div style="display:flex;gap:6px;align-items:center;"><span class="badge b-hot">Pending</span><button class="btn btn-primary btn-sm" onclick="window.SS.approveReferral('${esc(r.ID)}')">Approve +2</button></div>`}
         </td>
       </tr>`;
     }).join(""));
