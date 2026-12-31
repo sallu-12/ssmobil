@@ -678,6 +678,7 @@
       pill.classList.toggle("active", pill.dataset.jump === activeAllTab);
     });
     const meta = ADMIN_TAB_META[activeAllTab];
+    setTimeout(applyAdminSort, 0);
     const lbl = document.getElementById("adminPlainHeadingText");
     const hd = document.getElementById("adminPlainHeading");
     if (meta && lbl) lbl.textContent = meta.title;
@@ -727,6 +728,12 @@
             </div>
           </div>
           <span class="admin-match-pill" id="adminMatchPill">0 matches</span>
+          <select id="adminSortSelect" class="admin-sort-sel" aria-label="Sort rows" title="Sort current table">
+            <option value="default">Sort</option>
+            <option value="az">A → Z</option>
+            <option value="za">Z → A</option>
+            <option value="status">Pending First</option>
+          </select>
           <button type="button" class="btn btn-ghost btn-sm" id="adminExportCsvBtn" title="Download all customers Excel CSV">⬇ CSV</button>
           <button type="button" class="btn btn-ghost btn-sm" id="adminBarBackBtn">← Admin</button>
         </div>
@@ -752,16 +759,44 @@
         if (input) { input.value = ""; input.focus(); }
         applyAdminSearch();
       });
+      bar.querySelector("#adminSortSelect")?.addEventListener("change", () => applyAdminSort());
       bar.querySelector("#adminExportCsvBtn")?.addEventListener("click", exportCustomersCSV);
       bar.querySelector("#adminBarBackBtn")?.addEventListener("click", () => openAdmin("home"));
       bar.querySelectorAll("[data-jump]").forEach(btn => {
         btn.addEventListener("click", () => {
           showAllTab(btn.dataset.jump, true);
+          applyAdminSort();
         });
       });
     }
     bar.classList.toggle("hidden", !show);
     if (show) syncTopbarHeight();
+  }
+
+  function applyAdminSort() {
+    const mode = document.getElementById("adminSortSelect")?.value || "default";
+    const panel = document.querySelector(`[data-a-panel="${activeAllTab}"]`);
+    if (!panel) return;
+    const tb = panel.querySelector("tbody");
+    if (!tb) return;
+    const rows = Array.from(tb.querySelectorAll("tr")).filter(r => !r.classList.contains("search-empty-row"));
+    if (!rows.length) return;
+    rows.forEach((r, i) => { if (!r.dataset.origIdx) r.dataset.origIdx = String(i); });
+    const getSortName = r => (r.querySelector(".c360-name-btn")?.textContent || r.cells?.[1]?.textContent || r.cells?.[0]?.textContent || "").trim().toLowerCase();
+    const isPending = r => /pending|active|posted|mark used|approve|verify/i.test(r.textContent || "");
+    rows.sort((a, b) => {
+      if (mode === "az") return getSortName(a).localeCompare(getSortName(b));
+      if (mode === "za") return getSortName(b).localeCompare(getSortName(a));
+      if (mode === "status") {
+        const pa = isPending(a) ? 0 : 1;
+        const pb = isPending(b) ? 0 : 1;
+        return pa !== pb ? pa - pb : Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+      }
+      return Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+    });
+    const frag = document.createDocumentFragment();
+    rows.forEach(r => frag.appendChild(r));
+    tb.appendChild(frag);
   }
 
   function applyAdminSearch() {
