@@ -1426,8 +1426,11 @@ html[data-theme="royal"] thead th { color: #090705; }
 /* Pixel-perfect centered Perm column in Reels table */
 [data-a-panel="videos"] th:nth-child(3),
 [data-a-panel="videos"] td:nth-child(3) {
-  text-align: center;
-  width: 62px;
+  text-align: center !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  width: 64px;
+  letter-spacing: 0.3px;
 }
 tr:last-child td { border-bottom: none; }
 
