@@ -2257,7 +2257,7 @@
         const actionBtn = c.Claimed
           ? `<span style="color:var(--muted);font-size:12px;">Done</span>`
           : isFull
-            ? `<button class="btn btn-primary btn-sm" onclick="window.SS.claimLoyalty('${esc(c.Phone)}')">Mark Claimed</button>`
+            ? `<button class="btn btn-primary btn-sm" onclick="window.SS.claimLoyalty('${esc(c.Phone)}')">Claim</button>`
             : `<button class="btn btn-primary btn-sm" onclick="window.SS.stampLoyalty('${esc(c.Phone)}')">+1 Visit</button>`;
         return `<tr>
           <td><b>${esc(c.Name)}</b></td>
