@@ -1230,6 +1230,8 @@
     const body = document.getElementById("c360Body");
     const waGreet = `Namaste ${dispName} ji! 🙏 SS Mobile Shop (Bharat Nagar, Nagpur) mein aapka swagat hai.`;
     const bdayMsg = bday ? `Happy Birthday ${dispName} ji! 🎂 SS Mobile Shop ki taraf se Special Birthday Gift!` : "";
+    const stampCount = loy ? (Array.isArray(loy.Stamps) ? loy.Stamps.length : Number(loy.Stamps || 0)) : 0;
+    const stampPct = Math.min(100, Math.round((stampCount / 5) * 100));
 
     body.innerHTML = `
       <div class="c360-hero">
@@ -1245,14 +1247,14 @@
         <div><b>${coupons.length}</b><span>Coupons</span></div>
         <div><b>${videos.length}</b><span>Reels</span></div>
         <div><b>${refs.length}</b><span>Referrals</span></div>
-        <div><b>${loy ? (loy.Stamps || []).length : 0}/5</b><span>Visits</span></div>
+        <div><b>${stampCount}/5</b><span>Visits</span></div>
       </div>
 
       <div class="c360-sec">🎁 Coupons (${coupons.length})</div>
       ${coupons.length ? coupons.map(c => {
         const used = c.Status === "Used";
         return `<div class="c360-item">
-          <div><b>${esc(c.Code)}</b> • ${esc(c.Prize)}<div class="c360-sub">Exp: ${esc(c.ExpiresAt || "—")} • ${used ? "Used" : "Active"}</div></div>
+          <div><b>${esc(c.Code)}</b> • ${esc(c.Prize)}<div class="c360-sub">Exp: ${esc(c.ExpiresAt || "—")} • <span style="font-weight:700;color:${used ? "var(--muted)" : "var(--green)"};">${used ? "Used" : "Active"}</span></div></div>
           <div class="c360-acts">
             ${used
               ? `<span class="badge b-info">✓ Used</span><button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.reactivateCoupon('${escAttr(c.Code)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Undo</button>`
@@ -1267,7 +1269,7 @@
         const canUndo = v.Status !== "Pending Post";
         const lbl = v.Status === "Pending Post" ? "Mark Posted" : "Verify +2";
         return `<div class="c360-item">
-          <div><b>${esc(v.Model)}</b> • <span class="badge b-pink">${esc(v.InstaID)}</span><div class="c360-sub">Status: ${esc(v.Status)}</div></div>
+          <div><b>${esc(v.Model)}</b> • <span class="badge b-pink">${esc(v.InstaID)}</span><div class="c360-sub">Status: <b>${esc(v.Status)}</b></div></div>
           <div class="c360-acts">
             ${canUndo ? `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoVideo('${escAttr(v.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Undo</button>` : ""}
             ${done ? `<span class="badge b-ok">✓ +2</span>` : `<button type="button" class="btn btn-primary btn-sm" onclick="window.SS.nextVideo('${escAttr(v.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">${lbl}</button>`}
@@ -1279,7 +1281,7 @@
       ${refs.length ? refs.map(r => {
         const done = r.Status === "Redeemed";
         return `<div class="c360-item">
-          <div><b>${esc(r.OwnerName)}</b> → ${esc(r.FriendName)}<div class="c360-sub">Code: ${esc(r.Code)} • ${esc(r.FriendPhone)}</div></div>
+          <div><b>${esc(r.OwnerName)}</b> → ${esc(r.FriendName)}<div class="c360-sub">Code: <b>${esc(r.Code)}</b> • ${esc(r.FriendPhone)}</div></div>
           <div class="c360-acts">
             ${done
               ? `<span class="badge b-ok">✓ Done</span><button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoReferral('${escAttr(r.ID)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">Undo</button>`
@@ -1294,7 +1296,10 @@
         <div class="c360-acts">${bday && dispPhone ? `<a class="btn btn-wa btn-sm" href="${wa(dispPhone, bdayMsg)}" target="_blank" rel="noopener">Wish WA</a>` : `<span class="badge b-info">—</span>`}</div>
       </div>
       <div class="c360-item">
-        <div><b>Loyalty (${curMonth}):</b> ${loy ? `${(loy.Stamps || []).length}/5 Visits` : "0/5 Visits"}${loy?.ClaimCode ? ` • <b>${esc(loy.ClaimCode)}</b>` : ""}</div>
+        <div style="flex:1;min-width:0;">
+          <b>Loyalty (${curMonth}):</b> ${stampCount}/5 Visits${loy?.ClaimCode ? ` • <span class="badge b-ok">${esc(loy.ClaimCode)}</span>` : ""}
+          <div style="height:5px;border-radius:999px;background:rgba(148,163,184,0.25);margin-top:5px;overflow:hidden;max-width:190px;"><div style="height:100%;width:${stampPct}%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:999px;"></div></div>
+        </div>
         <div class="c360-acts">
           ${dispPhone ? `<button type="button" class="btn btn-ghost btn-sm" onclick="window.SS.undoStamp('${escAttr(dispPhone)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">-1</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="window.SS.stampLoyalty('${escAttr(dispPhone)}');window.SS.openCustomer360('${escAttr(dispPhone)}','${escAttr(dispName)}');">+1</button>` : `<span class="badge b-info">—</span>`}
@@ -1302,6 +1307,7 @@
       </div>`;
 
     bd.classList.add("open");
+    pushOverlayHistory("c360");
   }
 
   function clearAdminSearch() {
