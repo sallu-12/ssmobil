@@ -111,13 +111,45 @@
         .apiCall(action, payload);
     });
   }
+  const PENDING_SYNC_KEY = "ss_mobile_pending_sync_v1";
+  function loadPendingSync() {
+    try { const r = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+  }
+  function savePendingSync(q) {
+    try { localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify((q || []).slice(-200))); } catch (e) {}
+  }
   function syncGAS(action, payload) {
     if (!isGAS) return;
     callGAS(action, payload).catch(err => {
-      console.error("[Sync Error]", action, err);
-      toast(`⚠️ Cloud sync failed (${action}) — internet check karein`);
+      console.error("[Sync Queued]", action, err);
+      const q = loadPendingSync();
+      q.push({ action, payload, at: new Date().toISOString() });
+      savePendingSync(q);
+      toast(`⏳ Saved offline — net aate hi auto-sync hoga (${q.length} queued)`);
     });
   }
+  let _flushingSync = false;
+  async function flushPendingSync() {
+    if (!isGAS || _flushingSync) return;
+    const q = loadPendingSync();
+    if (!q.length) return;
+    _flushingSync = true;
+    const remaining = [];
+    let synced = 0;
+    for (const item of q) {
+      try {
+        await callGAS(item.action, item.payload);
+        synced++;
+      } catch (e) {
+        remaining.push(item);
+      }
+    }
+    savePendingSync(remaining);
+    _flushingSync = false;
+    if (synced > 0) toast(`✅ ${synced} offline ${synced === 1 ? "entry" : "entries"} auto-synced!`);
+  }
+  window.addEventListener("online", flushPendingSync);
+  setTimeout(flushPendingSync, 2500);
 
   // Global error safety net (logs + friendly toast, avoids silent crashes)
   let _lastGlobalErrAt = 0;
@@ -2411,20 +2443,30 @@
       toast("↩ Referral reverted to Pending!");
     },
     deleteRecord(type, id) {
+      if (!Array.isArray(state.archived)) state.archived = [];
+      const archive = rec => {
+        if (rec) state.archived.unshift({ type, id, record: rec, archivedAt: new Date().toISOString() });
+      };
       if (type === "loyalty") {
         const curMonth = isoDate(new Date()).slice(0, 7);
+        const target = (state.loyaltyCards || []).find(c => cleanPhone(c.Phone) === cleanPhone(id) && c.Month === curMonth);
+        archive(target);
         state.loyaltyCards = (state.loyaltyCards || []).filter(c => !(cleanPhone(c.Phone) === cleanPhone(id) && c.Month === curMonth));
       } else if (type === "coupon") {
+        archive(state.coupons.find(c => c.Code === id));
         state.coupons = state.coupons.filter(c => c.Code !== id);
       } else if (type === "ref") {
+        archive(state.referrals.find(r => r.ID === id));
         state.referrals = state.referrals.filter(r => r.ID !== id);
       } else if (type === "video") {
+        archive(state.videos.find(v => v.ID === id));
         state.videos = state.videos.filter(v => v.ID !== id);
       } else if (type === "bday") {
+        archive(state.birthdays.find(b => b.ID === id));
         state.birthdays = state.birthdays.filter(b => b.ID !== id);
       }
       saveState(); renderAll(); renderModifyDataModal();
-      toast("🗑 Record removed & dashboard updated!");
+      toast("🗄 Archived safely (never permanently deleted)!");
     },
     openCustomer360: openCustomer360Modal,
     markCouponUsed(code) {
@@ -2594,7 +2636,31 @@
     const mmdd = isoDate(new Date()).slice(-5);
     return state.birthdays.filter(b => b.DOB && String(b.DOB).slice(-5) === mmdd);
   }
-  function onSub(id, fn) { document.getElementById(id)?.addEventListener("submit", async e => { e.preventDefault(); try { await fn(e); } catch (err) { toast(err.message); } }); }
+  function onSub(id, fn) {
+    document.getElementById(id)?.addEventListener("submit", async e => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      if (form.dataset.submitting === "1") return;
+      form.dataset.submitting = "1";
+      const btn = form.querySelector('button[type="submit"], input[type="submit"]');
+      const origHTML = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = "⏳ Saving...";
+      }
+      try {
+        await fn(e);
+      } catch (err) {
+        toast((err && err.message) ? err.message : "Something went wrong");
+      } finally {
+        form.dataset.submitting = "0";
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHTML;
+        }
+      }
+    });
+  }
   function val(id) { return (document.getElementById(id)?.value || "").trim(); }
   function setTxt(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
   function fill(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }

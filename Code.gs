@@ -18,6 +18,7 @@ const APP_CONFIG = {
   INSTAGRAM_HANDLE: "ssmobile_official",
   INSTAGRAM_URL: "https://www.instagram.com/ssmobile_official/",
   DRIVE_FOLDER_NAME: "SS_Mobile_Shop_Uploads",
+  BACKUP_FOLDER_NAME: "SS_Mobile_Shop_Backups",
   REFERRAL_REWARD: "Special In-Store Gift",
   REPOST_BONUS: "Special Surprise Gift"
 };
@@ -28,7 +29,8 @@ const SHEETS = {
   REFERRALS: "Referrals",
   BIRTHDAYS: "Birthdays",
   VIDEOS: "Video_Insta_Hub",
-  LUCKY: "Lucky_Draw"
+  LUCKY: "Lucky_Draw",
+  ERROR_LOGS: "ErrorLogs"
 };
 
 function doGet(e) {
@@ -62,7 +64,9 @@ function apiCall(action, payload) {
     }
     return { ok: true, data: route_(action, payload || {}) };
   } catch (err) {
-    return { ok: false, error: (err && err.message) ? err.message : "Unexpected server error" };
+    const msg = (err && err.message) ? err.message : "Unexpected server error";
+    logError_(action, msg);
+    return { ok: false, error: msg };
   } finally {
     if (lock) {
       try { lock.releaseLock(); } catch (e) {}
@@ -73,6 +77,7 @@ function apiCall(action, payload) {
 function route_(action, p) {
   switch (action) {
     case "getInitialData": return getAllData_();
+    case "verifyAdminPass": return verifyAdminPass_(p);
     case "saveScratchCoupon": return saveCoupon_(p);
     case "saveQrLead": return saveQrLead_(p);
     case "applyReferral": return applyReferral_(p);
@@ -82,6 +87,14 @@ function route_(action, p) {
     case "pickLuckyWinner": return pickWinner_();
     default: throw new Error("Unknown action: " + action);
   }
+}
+
+// Server-side Admin Password check (set ADMIN_PASS in Project Settings -> Script Properties)
+function verifyAdminPass_(p) {
+  const props = PropertiesService.getScriptProperties();
+  const realPass = props.getProperty("ADMIN_PASS");
+  if (!realPass) throw new Error("ADMIN_PASS not configured in Script Properties.");
+  return { valid: String(p.password || "") === String(realPass) };
 }
 
 /**
@@ -96,6 +109,7 @@ function setupDatabase() {
   schema[SHEETS.BIRTHDAYS] = ["ID", "Name", "Phone", "DOB", "InstaID"];
   schema[SHEETS.VIDEOS] = ["ID", "CreatedAt", "Name", "Phone", "Model", "InstaID", "Permission", "PhotoURL", "Status"];
   schema[SHEETS.LUCKY] = ["ID", "Name", "Phone", "InstaID", "Reason", "Points", "Winner"];
+  schema[SHEETS.ERROR_LOGS] = ["Timestamp", "Action", "ErrorMessage"];
 
   Object.keys(schema).forEach(function (name) {
     let sh = ss.getSheetByName(name) || ss.insertSheet(name);
@@ -124,38 +138,52 @@ function getAllData_() {
 
 // 1. Scratch & Spin Coupon (7 days)
 function saveCoupon_(p) {
+  const name = requireText_(p.name, "Name");
+  const phone = requirePhone10_(p.phone, "Phone");
+  const prize = requireText_(p.prize, "Prize");
   const code = "SS-" + Math.random().toString(36).substring(2, 7).toUpperCase();
   const exp = iso_(addDays_(new Date(), 7));
-  getSheet_(SHEETS.COUPONS).appendRow([code, p.name, phone_(p.phone), p.prize, exp, "Active"]);
-  return { code: code, prize: p.prize, expiresAt: exp };
+  getSheet_(SHEETS.COUPONS).appendRow([code, name, phone, prize, exp, "Active"]);
+  return { code: code, prize: prize, expiresAt: exp };
 }
 
 // 2. Counter QR Scan -> Auto Admin Panel
 function saveQrLead_(p) {
+  const name = requireText_(p.name, "Name");
+  const phone = requirePhone10_(p.phone, "Phone");
   const id = "QR-" + id4_();
   const insta = insta_(p.instaId);
-  getSheet_(SHEETS.QR_LEADS).appendRow([id, iso_(new Date()), p.name, phone_(p.phone), insta, p.bought || "Mobile", "Counter QR"]);
-  addLucky_(p.name, p.phone, insta, "QR (" + (p.bought || "Mobile") + ")", 1);
+  getSheet_(SHEETS.QR_LEADS).appendRow([id, iso_(new Date()), name, phone, insta, p.bought || "Mobile", "Counter QR"]);
+  addLucky_(name, phone, insta, "QR (" + (p.bought || "Mobile") + ")", 1);
   return { id: id, instaId: insta };
 }
 
 // 3. Refer-a-Friend
 function applyReferral_(p) {
+  const refCode = requireText_(p.referralCode, "Referral Code").toUpperCase();
+  const friendName = requireText_(p.friendName, "Friend Name");
+  const friendPhone = requirePhone10_(p.friendPhone, "Friend Phone");
   const id = "REF-" + id4_();
-  getSheet_(SHEETS.REFERRALS).appendRow([id, p.ownerName || "VIP Member", String(p.referralCode).toUpperCase(), p.friendName, phone_(p.friendPhone), iso_(new Date()), "Pending"]);
+  getSheet_(SHEETS.REFERRALS).appendRow([id, p.ownerName || "VIP Member", refCode, friendName, friendPhone, iso_(new Date()), "Pending"]);
   return { id: id, reward: APP_CONFIG.REFERRAL_REWARD };
 }
 
 // 4. Birthday & Festival Voucher
 function saveBirthday_(p) {
+  const name = requireText_(p.name, "Name");
+  const phone = requirePhone10_(p.phone, "Phone");
+  const dob = requireText_(p.dob, "Date of Birth");
   const id = "BD-" + id4_();
-  getSheet_(SHEETS.BIRTHDAYS).appendRow([id, p.name, phone_(p.phone), p.dob, insta_(p.instaId)]);
+  getSheet_(SHEETS.BIRTHDAYS).appendRow([id, name, phone, dob, insta_(p.instaId)]);
   return { id: id };
 }
 
 // 5. Happy Buyer Video & Insta Tag Hub (with Drive Photo Upload)
 // Points are ONLY awarded when Admin marks status as "Shared" (verified!)
 function submitVideo_(p) {
+  requireText_(p.name, "Name");
+  requirePhone10_(p.phone, "Phone");
+  requireText_(p.model, "Phone Model");
   const id = "VID-" + id4_();
   const insta = insta_(p.instaId);
   let photoUrl = "";
@@ -272,7 +300,60 @@ function read_(n) {
   });
 }
 function phone_(p) { const d = String(p || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : d; }
+function requirePhone10_(p, label) {
+  const d = phone_(p);
+  if (d.length !== 10) throw new Error((label || "Phone") + " must be a valid 10-digit number.");
+  return d;
+}
+function requireText_(v, label) {
+  const s = String(v || "").trim();
+  if (!s) throw new Error((label || "Field") + " is required.");
+  return s;
+}
 function insta_(h) { const x = String(h || "").trim().replace(/^@+/, ""); return x ? "@" + x : ""; }
 function id4_() { return Math.floor(1000 + Math.random() * 9000); }
 function addDays_(d, n) { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
 function iso_(d) { return Utilities.formatDate(new Date(d), Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd"); }
+
+// Permanent Error Log tab (never auto-deletes)
+function logError_(action, errMsg) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(SHEETS.ERROR_LOGS);
+    if (!sh) {
+      sh = ss.insertSheet(SHEETS.ERROR_LOGS);
+      sh.appendRow(["Timestamp", "Action", "ErrorMessage"]);
+      sh.getRange(1, 1, 1, 3).setFontWeight("bold").setBackground("#991b1b").setFontColor("#ffffff");
+      sh.setFrozenRows(1);
+    }
+    const ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+    sh.appendRow([ts, String(action || "unknown"), String(errMsg || "")]);
+  } catch (e) {}
+}
+
+// Permanent Daily Backup (NO auto-delete — keeps 5-10+ years of backups safely in private Drive folder!)
+function getBackupFolder_() {
+  const f = DriveApp.getFoldersByName(APP_CONFIG.BACKUP_FOLDER_NAME);
+  if (f.hasNext()) return f.next();
+  // Kept strictly PRIVATE (Restricted) — never shared with anyone-with-link
+  return DriveApp.createFolder(APP_CONFIG.BACKUP_FOLDER_NAME);
+}
+
+function backupDatabasePermanent() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const folder = getBackupFolder_();
+  const stamp = iso_(new Date());
+  const copyName = ss.getName() + " — Backup " + stamp;
+  DriveApp.getFileById(ss.getId()).makeCopy(copyName, folder);
+  return { ok: true, backupName: copyName };
+}
+
+// Run ONCE from Apps Script Editor to enable automatic daily 2 AM permanent backup
+function setupDailyBackupTrigger() {
+  const triggers = ScriptApp.getProjectTriggers();
+  const exists = triggers.some(function (t) { return t.getHandlerFunction() === "backupDatabasePermanent"; });
+  if (!exists) {
+    ScriptApp.newTrigger("backupDatabasePermanent").timeBased().everyDays(1).atHour(2).create();
+  }
+  return { ok: true, message: "Daily 2 AM permanent backup trigger active (zero auto-delete)." };
+}
