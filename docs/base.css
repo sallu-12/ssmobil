@@ -1124,6 +1124,31 @@ body {
   font: inherit; font-size: 14px; outline: none;
 }
 .field input:focus, .field select:focus { border-color: var(--accent); }
+/* Theme-matched file upload button (no ugly default grey Choose File!) */
+input[type="file"] {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button,
+input[type="file"]::-webkit-file-upload-button {
+  margin-right: 10px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+input[type="file"]::file-selector-button:hover,
+input[type="file"]::-webkit-file-upload-button:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
 
 /* Badges */
 .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
