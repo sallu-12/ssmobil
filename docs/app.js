@@ -2060,7 +2060,10 @@
     const shareSpinMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${rec.Prize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobil/`;
     document.getElementById("couponOut").innerHTML =
       `<div class="voucher"><div style="font-size:12px;font-weight:800;">7 DIN VALID COUPON</div><div class="big">${code}</div><b>${esc(rec.Prize)}</b><div style="font-size:12px;color:var(--muted);margin-top:4px;">SS Mobile Shop pe dikhao!</div>
-       <div style="margin-top:10px;"><a class="btn btn-wa btn-sm" href="${wa("", shareSpinMsg)}" target="_blank" rel="noopener">📲 Share With Friends</a></div></div>`;
+       <div style="margin-top:9px;">
+         <a class="btn btn-wa btn-sm" href="${wa("", shareSpinMsg)}" target="_blank" rel="noopener">🎁 Share With 3 Friends</a>
+         <div style="font-size:10.5px;color:var(--muted);margin-top:5px;">Share on WhatsApp &amp; show at counter for a bonus gift</div>
+       </div></div>`;
     fireConfetti(); toast("Coupon Saved: " + code);
   }
 
@@ -2126,7 +2129,10 @@
       setTxt("scratchPrizeText", currentPrize);
       const out = document.getElementById("wheelMsg");
       const shareMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${currentPrize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobil/`;
-      const shareBtnHtml = `<div style="margin-top:8px;"><a class="btn btn-wa btn-sm" href="${wa("", shareMsg)}" target="_blank" rel="noopener">📲 Share With Friends</a></div>`;
+      const shareBtnHtml = `<div style="margin-top:9px;">
+        <a class="btn btn-wa btn-sm" href="${wa("", shareMsg)}" target="_blank" rel="noopener">🎁 Share With 3 Friends</a>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;">Share on WhatsApp &amp; show at counter for a bonus gift</div>
+      </div>`;
       if (pendingCustomer && !scratchSaved) {
         scratchSaved = true;
         saveCouponNow(pendingCustomer.name, pendingCustomer.phone);
