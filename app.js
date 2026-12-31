@@ -852,33 +852,75 @@
   }
 
   function exportCustomersCSV() {
+    const curMonth = isoDate(new Date()).slice(0, 7);
     const map = {};
     const touch = (phone, name, insta, dob) => {
       const p = cleanPhone(phone);
-      const key = p || (name || "").toLowerCase();
+      const key = p || String(name || "").trim().toLowerCase();
       if (!key) return null;
-      if (!map[key]) map[key] = { Name: name || "", Phone: p, InstaID: "", DOB: "", Coupons: 0, Reels: 0, Referrals: 0, Points: 0 };
-      if (name && !map[key].Name) map[key].Name = name;
+      if (!map[key]) {
+        map[key] = { Name: name || "Customer", Phone: p, InstaID: "", DOB: "", Coupons: 0, ActiveCoupons: 0, Reels: 0, Referrals: 0, Visits: 0, Points: 0 };
+      }
+      if (name && (!map[key].Name || map[key].Name === "Customer")) map[key].Name = name;
       if (insta && !map[key].InstaID) map[key].InstaID = insta;
       if (dob && !map[key].DOB) map[key].DOB = dob;
       return map[key];
     };
-    state.coupons.forEach(c => { const r = touch(c.Phone, c.Name); if (r) r.Coupons++; });
+    state.coupons.forEach(c => {
+      const r = touch(c.Phone, c.Name);
+      if (r) { r.Coupons++; if (c.Status === "Active") r.ActiveCoupons++; }
+    });
     state.videos.forEach(v => { const r = touch(v.Phone, v.Name, v.InstaID); if (r) r.Reels++; });
     state.referrals.forEach(rf => { const r = touch(rf.OwnerPhone, rf.OwnerName); if (r) r.Referrals++; });
     state.birthdays.forEach(b => touch(b.Phone, b.Name, b.InstaID, b.DOB));
     state.lucky.forEach(l => { const r = touch(l.Phone, l.Name, l.InstaID); if (r) r.Points += Number(l.Points || 0); });
+    (state.loyaltyCards || []).filter(c => c.Month === curMonth).forEach(c => {
+      const r = touch(c.Phone, c.Name);
+      if (r) r.Visits = Math.max(r.Visits, Array.isArray(c.Stamps) ? c.Stamps.length : Number(c.Stamps || 0));
+    });
 
-    const headers = ["Name","Phone","InstaID","DOB","Coupons","Reels","Referrals","LuckyPoints"];
+    const rows = Object.values(map).sort((a, b) => a.Name.localeCompare(b.Name));
+    const headers = [
+      "Sr No",
+      "Customer Name",
+      "WhatsApp Phone",
+      "Instagram ID",
+      "Date of Birth",
+      "Total Coupons",
+      "Active Coupons",
+      "Reels Submitted",
+      "Referrals",
+      "Loyalty Visits (" + curMonth + ")",
+      "Lucky Points"
+    ];
     const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
-    const csv = [headers.join(","), ...Object.values(map).map(r => [r.Name, r.Phone, r.InstaID, r.DOB, r.Coupons, r.Reels, r.Referrals, r.Points].map(q).join(","))].join("\n");
+    const phoneCell = p => p ? `="${p}"` : `""`; // Prevents Excel scientific notation (9.87E+09)
+    const dobCell = d => d ? `="${d}"` : `""`;   // Prevents Excel date scrambling
+    const lines = [
+      headers.map(q).join(","),
+      ...rows.map((r, i) => [
+        i + 1,
+        q(r.Name),
+        phoneCell(r.Phone),
+        q(r.InstaID || "-"),
+        dobCell(r.DOB || "-"),
+        r.Coupons,
+        r.ActiveCoupons,
+        r.Reels,
+        r.Referrals,
+        q(`${r.Visits}/5`),
+        r.Points
+      ].join(","))
+    ];
+    // UTF-8 BOM + CRLF so Microsoft Excel & Google Sheets open columns perfectly!
+    const csv = "\uFEFF" + lines.join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `ss-mobile-customers-${isoDate(new Date())}.csv`;
+    a.download = `SS-Mobile-Customers-${isoDate(new Date())}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    toast(`✅ Exported ${Object.keys(map).length} customers to CSV!`);
+    toast(`✅ Exported ${rows.length} customers (Excel Ready)!`);
   }
 
   function c360Link(phone, name) {
