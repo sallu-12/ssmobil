@@ -274,33 +274,56 @@
     renderDrawerItems();
   }
 
+  const THEME_PREVIEW_KEY = "ss_mobile_theme_preview_v1";
+  const THEME_LIST = [
+    { id: "aurora",   name: "Aurora",     swatch: "linear-gradient(135deg,#6366f1,#ec4899)" },
+    { id: "sapphire", name: "Sapphire",   swatch: "linear-gradient(135deg,#2563eb,#06b6d4)" },
+    { id: "royal",    name: "Royal Gold", swatch: "linear-gradient(135deg,#eab308,#78350f)" },
+    { id: "obsidian", name: "Obsidian",   swatch: "linear-gradient(135deg,#38bdf8,#8b5cf6)" },
+    { id: "emerald",  name: "Emerald",    swatch: "linear-gradient(135deg,#10b981,#f59e0b)" },
+    { id: "crimson",  name: "Crimson",    swatch: "linear-gradient(135deg,#f43f5e,#a855f7)" }
+  ];
+  let _showMoreThemes = false;
+  function detectDefaultTheme() {
+    return "aurora";
+  }
+  function getActiveTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_PREVIEW_KEY);
+      if (saved && THEME_LIST.some(x => x.id === saved)) return saved;
+    } catch (e) {}
+    return detectDefaultTheme();
+  }
+  function applyTheme(id) {
+    if (!THEME_LIST.some(x => x.id === id)) id = "aurora";
+    document.documentElement.setAttribute("data-theme", id);
+    try { localStorage.setItem(THEME_PREVIEW_KEY, id); } catch (e) {}
+    updateThemeLinks();
+    const label = THEME_LIST.find(x => x.id === id)?.name || id;
+    toast(`🎨 Theme: ${label}`);
+  }
+  // Apply saved theme immediately on boot (default: Aurora!)
+  document.documentElement.setAttribute("data-theme", getActiveTheme());
+
   function updateThemeLinks() {
     const themeRow = document.getElementById("drawerThemeRow");
     if (!themeRow) return;
-    const port = window.location.port;
-    const host = window.location.hostname || "";
-    const isLocal = !!port;
-    const isGASHost = host.includes("googleusercontent.com") || host.includes("script.google.com");
-    const themes = isLocal
-      ? [
-          { name: "Obsidian", active: port === "3001", url: "http://localhost:3001/" + currentMode },
-          { name: "Aurora", active: port === "3002", url: "http://localhost:3002/" + currentMode },
-          { name: "Emerald", active: port === "3003", url: "http://localhost:3003/" + currentMode }
-        ]
-      : isGASHost
-        ? [
-            { name: "Obsidian", active: document.title.includes("Obsidian"), url: "?theme=obsidian&panel=" + currentMode },
-            { name: "Aurora", active: document.title.includes("Aurora"), url: "?theme=aurora&panel=" + currentMode },
-            { name: "Emerald", active: document.title.includes("Emerald"), url: "?theme=emerald&panel=" + currentMode }
-          ]
-        : [
-            { name: "Obsidian", active: document.title.includes("Obsidian"), url: "theme1-obsidian-glass.html" },
-            { name: "Aurora", active: document.title.includes("Aurora"), url: "theme2-aurora-light.html" },
-            { name: "Emerald", active: document.title.includes("Emerald"), url: "theme3-emerald-luxury.html" }
-          ];
-    themeRow.innerHTML = themes.map(t =>
-      `<a href="${t.url}" class="${t.active ? 'active' : ''}">${t.name}</a>`
-    ).join("");
+    const active = getActiveTheme();
+    const extraActive = THEME_LIST.slice(3).some(t => t.id === active);
+    const expanded = _showMoreThemes || extraActive;
+    const visible = expanded ? THEME_LIST : THEME_LIST.slice(0, 3);
+    themeRow.innerHTML =
+      `<div class="dt-grid">${visible.map(t =>
+        `<button type="button" class="dt-chip ${active === t.id ? 'active' : ''}" data-set-theme="${t.id}"><span class="dt-swatch" style="background:${t.swatch}"></span>${t.name}</button>`
+      ).join("")}</div>` +
+      `<button type="button" class="dt-more-btn" id="dtMoreBtn">${expanded ? "Show Less ▴" : "Show More (+3) ▾"}</button>`;
+    themeRow.querySelectorAll("[data-set-theme]").forEach(btn => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme));
+    });
+    themeRow.querySelector("#dtMoreBtn")?.addEventListener("click", () => {
+      _showMoreThemes = !expanded;
+      updateThemeLinks();
+    });
   }
 
   function renderDrawerItems() {
@@ -468,7 +491,6 @@
     if (id === "qr") {
       state.qrScanCount = Number(state.qrScanCount || 0) + 1;
       saveState();
-      setTxt("stQr", state.qrScanCount);
       setupQR();
     }
     saveNav();
@@ -497,7 +519,7 @@
 
   function bindAdminKpiClicks() {
     const map = [
-      ["stQr", "qr"],
+      ["stQr", "__customers__"],
       ["stCoupons", "coupons"],
       ["stReels", "videos"],
       ["stBday", "bday"]
@@ -506,7 +528,7 @@
       const card = document.getElementById(elId)?.closest(".card.stat");
       if (card && !card.dataset.kpiBound) {
         card.dataset.kpiBound = "1";
-        card.addEventListener("click", () => showAllTab(tab, true));
+        card.addEventListener("click", () => tab === "__customers__" ? openAllCustomersModal() : showAllTab(tab, true));
       }
     });
   }
@@ -1380,7 +1402,7 @@
             <div class="card" style="padding:10px 12px;border-radius:13px;">
               <b style="font-size:12.5px;">📈 Points Kaise Milte Hain?</b>
               <ul style="margin:4px 0 0 16px;color:var(--muted);line-height:1.5;padding:0;">
-                <li>📱 <b>Counter QR Scan:</b> +1 Pt</li>
+                <li>💳 <b>Store Visit:</b> +1 Stamp (5 = VIP Gift)</li>
                 <li>🤝 <b>Friend Referral:</b> +2 Pts (dost ko laao)</li>
                 <li>📸 <b>Insta Reel / Story:</b> +2 Pts <i>(Admin verify ke baad)</i></li>
               </ul>
@@ -1464,10 +1486,10 @@
   // =================================================================
 
   function renderAll() {
-    setTxt("stQr", Number(state.qrScanCount || 0));
-    setTxt("stCoupons", state.coupons.length);
+    setTxt("stQr", getAllCustomersList().length);
+    setTxt("stCoupons", state.coupons.filter(c => c.Status === "Active").length);
     setTxt("stRefs", state.referrals.length);
-    setTxt("stReels", state.videos.length);
+    setTxt("stReels", state.videos.filter(v => v.Status !== "Shared").length);
     setTxt("stLucky", state.lucky.length);
     const todayBdays = getTodayBirthdays();
     setTxt("stBday", todayBdays.length);
@@ -2035,7 +2057,7 @@
     };
     state.coupons.unshift(rec); saveState(); renderAll();
     syncGAS("saveScratchCoupon", { name: rec.Name, phone: rec.Phone, prize: rec.Prize });
-    const shareSpinMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${rec.Prize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobile_demo/`;
+    const shareSpinMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${rec.Prize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobil/`;
     document.getElementById("couponOut").innerHTML =
       `<div class="voucher"><div style="font-size:12px;font-weight:800;">7 DIN VALID COUPON</div><div class="big">${code}</div><b>${esc(rec.Prize)}</b><div style="font-size:12px;color:var(--muted);margin-top:4px;">SS Mobile Shop pe dikhao!</div>
        <div style="margin-top:10px;"><a class="btn btn-wa btn-sm" href="${wa("", shareSpinMsg)}" target="_blank" rel="noopener">📲 Share With Friends</a></div></div>`;
@@ -2103,7 +2125,7 @@
       currentPrize = PRIZES[idx].label;
       setTxt("scratchPrizeText", currentPrize);
       const out = document.getElementById("wheelMsg");
-      const shareMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${currentPrize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobile_demo/`;
+      const shareMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${currentPrize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobil/`;
       const shareBtnHtml = `<div style="margin-top:8px;"><a class="btn btn-wa btn-sm" href="${wa("", shareMsg)}" target="_blank" rel="noopener">📲 Share With Friends</a></div>`;
       if (pendingCustomer && !scratchSaved) {
         scratchSaved = true;
@@ -2129,7 +2151,7 @@
 
   function openWebsiteQrModal() {
     closeDrawer();
-    const liveUrl = "https://sallu-12.github.io/ssmobile_demo/";
+    const liveUrl = "https://sallu-12.github.io/ssmobil/";
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(liveUrl)}`;
     let bd = document.getElementById("webQrBackdrop");
     if (!bd) {
@@ -2196,7 +2218,7 @@
         state.refOwners.push({ Code: code, Name: name, Phone: phone });
         saveState();
       }
-      const msg = `Visit *SS Mobile Shop (Bharat Nagar, Nagpur)* and share my referral code *${code}* at the counter — we both unlock *${state.config.REFERRAL_REWARD}*! 🎁\nhttps://sallu-12.github.io/ssmobile_demo/`;
+      const msg = `Visit *SS Mobile Shop (Bharat Nagar, Nagpur)* and share my referral code *${code}* at the counter — we both unlock *${state.config.REFERRAL_REWARD}*! 🎁\nhttps://sallu-12.github.io/ssmobil/`;
       document.getElementById("myRefOut").innerHTML =
         `<div class="voucher"><div style="font-size:11px;font-weight:800;letter-spacing:0.8px;">YOUR PERSONAL REFERRAL CODE</div><div class="big">${code}</div>
          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Share with friends — points add only after Admin verifies friend's shop visit!</div>
@@ -2707,7 +2729,7 @@
     });
   }
   function toBase64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
-  function toast(m) { const t = document.getElementById("toast"); if (!t) return; t.textContent = m; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3200); }
+  function toast(m) { const t = document.getElementById("toast"); if (!t) return; t.textContent = m; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1600); }
 
   document.addEventListener("DOMContentLoaded", init);
 })();

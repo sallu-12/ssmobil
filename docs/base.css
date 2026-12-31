@@ -25,7 +25,21 @@
   --r: 24px;
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Native-app feel: no blue tap flash, focus ring, or text-selection box on buttons/cards */
+button, a, [role="button"], .btn, .f-card, .stat, .mode-btn, .drawer-item, .dt-chip, .admin-jump-btn, .back-btn, .scroll-top-btn, .c360-name-btn, .brand {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button:focus, a:focus { outline: none; }
+button:focus-visible, a:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
 html { scroll-behavior: smooth; }
 
 body {
@@ -412,14 +426,23 @@ body {
   background: var(--card-2);
   border: 1px solid var(--border);
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transform: rotateY(-3deg) rotateX(1.5deg);
+  transform: translate3d(0, 0, 0) rotateY(-2.5deg) rotateX(1deg);
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  animation: vipFloat 6.5s ease-in-out infinite;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.device-card:hover { transform: rotateY(0deg) rotateX(0deg) translateY(-4px); }
+.device-card:hover { animation-play-state: paused; transform: translate3d(0, -4px, 0) rotateY(0deg) rotateX(0deg); }
+@keyframes vipFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotateY(-2.5deg) rotateX(1deg); }
+  50% { transform: translate3d(0, -6px, 0) rotateY(2deg) rotateX(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .device-card { animation: none !important; }
+}
 
 /* Holographic Metallic VIP Pass — Apple Card / Revolut Metal finish */
 .device-screen {
@@ -433,11 +456,11 @@ body {
   flex-direction: column;
   justify-content: space-between;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background:
+  background: var(--vip-bg,
     radial-gradient(circle at 86% 14%, rgba(251, 191, 36, 0.3), transparent 40%),
     radial-gradient(circle at 14% 88%, rgba(236, 72, 153, 0.32), transparent 46%),
     repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 6px),
-    linear-gradient(135deg, #0b1026 0%, #1e1b4b 36%, #4c1d95 72%, #831843 100%);
+    linear-gradient(135deg, #0b1026 0%, #1e1b4b 36%, #4c1d95 72%, #831843 100%));
   box-shadow:
     0 22px 44px -12px rgba(15, 23, 42, 0.55),
     0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -718,7 +741,7 @@ body {
   border-color: var(--stat-c1, var(--accent));
   box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.22);
 }
-.stat:nth-child(1) { --stat-c1: #0ea5e9; --stat-c2: #2563eb; --stat-ico: "📱"; }
+.stat:nth-child(1) { --stat-c1: #0ea5e9; --stat-c2: #2563eb; --stat-ico: "👥"; }
 .stat:nth-child(2) { --stat-c1: #8b5cf6; --stat-c2: #ec4899; --stat-ico: "🎁"; }
 .stat:nth-child(3) { --stat-c1: #f97316; --stat-c2: #f43f5e; --stat-ico: "📸"; }
 .stat:nth-child(4) { --stat-c1: #10b981; --stat-c2: #06b6d4; --stat-ico: "🎂"; }
@@ -1199,8 +1222,8 @@ body {
 /* Voucher Ticket Card */
 .voucher {
   border: 1.5px dashed var(--accent-2); border-radius: 14px; padding: 12px 14px;
-  background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(236,72,153,0.1));
-  box-shadow: 0 6px 18px -12px rgba(236, 72, 153, 0.2);
+  background: var(--voucher-bg, linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent-2) 14%, transparent)));
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.22);
   text-align: center;
 }
 .voucher .big { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; color: var(--accent-2); margin: 3px 0; }
@@ -1346,7 +1369,7 @@ tr:last-child td { border-bottom: none; }
 /* Winner Spotlight */
 .winner-banner {
   padding: 20px; border-radius: 20px; text-align: center;
-  background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(16,185,129,0.22));
+  background: var(--voucher-bg, linear-gradient(135deg, color-mix(in srgb, var(--accent-2) 20%, transparent), color-mix(in srgb, var(--accent) 20%, transparent)));
   border: 2px solid var(--accent-2); margin-bottom: 16px;
 }
 
@@ -1393,8 +1416,58 @@ tr:last-child td { border-bottom: none; }
   margin-top: 8px;
 }
 .drawer-themes.open .drawer-theme-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.dt-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.dt-more-btn {
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+.dt-more-btn:hover { color: var(--accent); border-color: var(--accent); }
+.drawer-theme-row button.dt-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 8px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  font-family: inherit;
+}
+.drawer-theme-row button.dt-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+.drawer-theme-row button.dt-chip.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border-color: transparent;
+}
+.dt-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.45);
 }
 .drawer-theme-row a {
   text-decoration: none; text-align: center; padding: 8px 6px; border-radius: 10px;
@@ -1410,13 +1483,16 @@ tr:last-child td { border-bottom: none; }
 
 /* Toast */
 .toast {
-  position: fixed; bottom: 72px; right: 20px; z-index: 250; max-width: 340px;
-  padding: 13px 18px; border-radius: 14px; background: var(--nav-bg);
-  border: 1px solid var(--accent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text);
-  font-size: 13px; font-weight: 700; box-shadow: var(--shadow);
-  opacity: 0; transform: translateY(16px); pointer-events: none; transition: all 0.28s ease;
+  position: fixed; top: 12px; left: 50%; z-index: 9999; width: max-content; max-width: min(88vw, 310px);
+  padding: 6px 14px; border-radius: 999px; background: var(--nav-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text);
+  font-size: 11.5px; font-weight: 700; line-height: 1.3; text-align: center;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
+  opacity: 0; transform: translate(-50%, -10px) scale(0.96); pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.toast.show { opacity: 1; transform: translateY(0); }
+.toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
 .hidden { display: none !important; }
 
@@ -1452,7 +1528,11 @@ tr:last-child td { border-bottom: none; }
   .hero-visual { width: 100%; overflow: visible; padding: 4px 0; }
   .device-card {
     width: 100%; max-width: 100%; padding: 14px; border-radius: 24px; gap: 12px;
-    transform: none;
+    animation: vipFloatMobile 5.5s ease-in-out infinite;
+  }
+  @keyframes vipFloatMobile {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -4px, 0); }
   }
   .device-screen { min-height: 176px; padding: 18px 16px; border-radius: 18px; width: 100%; }
   .device-screen::before { top: 16px; right: 16px; width: 30px; height: 22px; }
@@ -1505,7 +1585,7 @@ tr:last-child td { border-bottom: none; }
   .field input, .field select { font-size: 16px; padding: 11px 12px; }
   .table-wrap { -webkit-overflow-scrolling: touch; }
   th, td { padding: 10px 11px; font-size: 12.5px; }
-  .toast { left: 14px; right: 14px; bottom: 18px; max-width: none; text-align: center; }
+  .toast { max-width: 86vw; top: 10px; font-size: 11px; padding: 5px 12px; }
   .top5-modal { padding: 18px; border-radius: 22px; }
 }
 
@@ -1578,8 +1658,8 @@ tr:last-child td { border-bottom: none; }
    UNIQUE 5-VISIT MONTHLY LOYALTY STAMP PASS (Apple Wallet Style)
    ===================================================================== */
 .f-card .fb-7 .big-emoji {
-  background: linear-gradient(135deg, #0f172a, #10b981) !important;
-  box-shadow: 0 12px 24px -6px rgba(16, 185, 129, 0.55) !important;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+  box-shadow: 0 12px 24px -6px color-mix(in srgb, var(--accent) 45%, transparent) !important;
 }
 .loyalty-pass {
   position: relative;
@@ -1589,12 +1669,12 @@ tr:last-child td { border-bottom: none; }
   margin: 0 auto;
   border-radius: 18px;
   padding: 14px 15px;
-  color: #f8fafc;
-  background:
+  color: var(--loyalty-text, #f8fafc);
+  background: var(--loyalty-bg,
     radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.32), transparent 45%),
     radial-gradient(circle at 10% 90%, rgba(245, 158, 11, 0.22), transparent 45%),
-    linear-gradient(135deg, #0b1120 0%, #1e293b 55%, #0f172a 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+    linear-gradient(135deg, #0b1120 0%, #1e293b 55%, #0f172a 100%));
+  border: 1px solid var(--loyalty-border, rgba(255, 255, 255, 0.16));
   box-shadow: 0 16px 34px -12px rgba(15, 23, 42, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .loyalty-pass-head {
@@ -1609,7 +1689,7 @@ tr:last-child td { border-bottom: none; }
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.4px;
-  color: #34d399;
+  color: var(--loyalty-accent, #34d399);
   text-transform: uppercase;
 }
 .loyalty-pass-head strong {
@@ -1650,10 +1730,10 @@ tr:last-child td { border-bottom: none; }
 }
 .stamp-slot.filled {
   border-style: solid;
-  border-color: #fbbf24;
-  background: linear-gradient(135deg, #f59e0b, #10b981);
+  border-color: var(--loyalty-accent, #fbbf24);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
-  box-shadow: 0 8px 18px -4px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 18px -4px color-mix(in srgb, var(--accent) 48%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .stamp-slot.filled b { font-size: 18px; line-height: 1; }
 .stamp-slot small { font-size: 8.5px; font-weight: 700; opacity: 0.9; }
@@ -1669,7 +1749,7 @@ tr:last-child td { border-bottom: none; }
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #10b981, #fbbf24);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .loyalty-foot {
@@ -1687,7 +1767,7 @@ tr:last-child td { border-bottom: none; }
   width: 10px; height: 10px; border-radius: 50%;
   background: rgba(148, 163, 184, 0.35);
 }
-.stamp-mini-dots i.on { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.6); }
+.stamp-mini-dots i.on { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); }
 @media (max-width: 420px) {
   .stamps-row { gap: 6px; }
   .stamp-slot { border-radius: 12px; font-size: 11px; }
@@ -2059,3 +2139,84 @@ tr:last-child td { border-bottom: none; }
     font-size: 12px;
   }
 }
+
+/* =====================================================================
+   INSTANT 6-THEME ENGINE (Full UI + Loyalty + VIP Card + Voucher Sync!)
+   ===================================================================== */
+html[data-theme="obsidian"] {
+  --bg: #050914; --bg-2: #0c1428;
+  --card: rgba(255,255,255,0.065); --card-2: rgba(56,189,248,0.11);
+  --border: rgba(148,163,184,0.2); --text: #f8fafc; --muted: #94a3b8;
+  --accent: #38bdf8; --accent-2: #f59e0b; --accent-3: #8b5cf6;
+  --nav-bg: rgba(5,9,20,0.88); --input-bg: rgba(12,20,40,0.9);
+  --vip-bg: radial-gradient(circle at 85% 15%, rgba(56,189,248,0.34), transparent 44%), radial-gradient(circle at 15% 88%, rgba(139,92,246,0.32), transparent 46%), linear-gradient(135deg, #060b1c 0%, #0f1f45 52%, #1e1b4b 100%);
+  --loyalty-bg: radial-gradient(circle at 88% 12%, rgba(56,189,248,0.32), transparent 44%), radial-gradient(circle at 12% 88%, rgba(139,92,246,0.26), transparent 46%), linear-gradient(135deg, #060d1f 0%, #111c36 55%, #091326 100%);
+  --loyalty-accent: #38bdf8; --loyalty-border: rgba(56,189,248,0.34); --loyalty-text: #f8fafc;
+}
+html[data-theme="aurora"] {
+  --bg: #f1f4fb; --bg-2: #ffffff;
+  --card: rgba(255,255,255,0.88); --card-2: rgba(255,255,255,0.97);
+  --border: rgba(99,102,241,0.18); --text: #0f172a; --muted: #475569;
+  --accent: #6366f1; --accent-2: #ec4899; --accent-3: #0ea5e9;
+  --nav-bg: rgba(255,255,255,0.9); --input-bg: #eef2ff;
+  --shadow: 0 22px 52px rgba(79,70,229,0.14); --shadow-sm: 0 10px 26px rgba(79,70,229,0.08);
+  --vip-bg: radial-gradient(circle at 86% 14%, rgba(251,191,36,0.28), transparent 40%), radial-gradient(circle at 14% 88%, rgba(236,72,153,0.34), transparent 46%), linear-gradient(135deg, #1e1b4b 0%, #4338ca 48%, #be185d 100%);
+  --loyalty-bg: radial-gradient(circle at 88% 12%, rgba(236,72,153,0.32), transparent 44%), radial-gradient(circle at 12% 88%, rgba(14,165,233,0.28), transparent 46%), linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #831843 100%);
+  --loyalty-accent: #f9a8d4; --loyalty-border: rgba(236,72,153,0.35); --loyalty-text: #f8fafc;
+}
+html[data-theme="emerald"] {
+  --bg: #031311; --bg-2: #07231e;
+  --card: rgba(16,185,129,0.09); --card-2: rgba(245,158,11,0.12);
+  --border: rgba(245,158,11,0.26); --text: #f8fafc; --muted: #99b8b1;
+  --accent: #10b981; --accent-2: #f59e0b; --accent-3: #fb7185;
+  --nav-bg: rgba(3,19,17,0.88); --input-bg: rgba(5,29,25,0.9);
+  --vip-bg: radial-gradient(circle at 88% 14%, rgba(245,158,11,0.32), transparent 42%), linear-gradient(135deg, #064e3b 0%, #047857 52%, #b45309 100%);
+  --loyalty-bg: radial-gradient(circle at 88% 12%, rgba(16,185,129,0.35), transparent 45%), radial-gradient(circle at 12% 88%, rgba(245,158,11,0.25), transparent 45%), linear-gradient(135deg, #031a16 0%, #064e3b 55%, #072c24 100%);
+  --loyalty-accent: #34d399; --loyalty-border: rgba(16,185,129,0.38); --loyalty-text: #f8fafc;
+}
+/* NEW 4: 👑 Royal Gold Velvet (Rolex / Apple Watch Ultra Luxe) */
+html[data-theme="royal"] {
+  --bg: #090705; --bg-2: #17120c;
+  --card: rgba(234,179,8,0.075); --card-2: rgba(234,179,8,0.13);
+  --border: rgba(234,179,8,0.28); --text: #fefce8; --muted: #c8b89a;
+  --accent: #eab308; --accent-2: #f59e0b; --accent-3: #fde047;
+  --nav-bg: rgba(9,7,5,0.9); --input-bg: rgba(23,18,12,0.92);
+  --shadow: 0 24px 54px rgba(0,0,0,0.58); --shadow-sm: 0 10px 26px rgba(234,179,8,0.09);
+  --vip-bg: radial-gradient(circle at 86% 14%, rgba(253,224,71,0.34), transparent 42%), radial-gradient(circle at 12% 90%, rgba(180,83,9,0.34), transparent 46%), linear-gradient(135deg, #14100a 0%, #3b2a0e 52%, #78350f 100%);
+  --loyalty-bg: radial-gradient(circle at 88% 12%, rgba(253,224,71,0.28), transparent 44%), radial-gradient(circle at 12% 88%, rgba(217,119,6,0.28), transparent 46%), linear-gradient(135deg, #0d0a06 0%, #2b1f0d 56%, #191208 100%);
+  --loyalty-accent: #fde047; --loyalty-border: rgba(234,179,8,0.45); --loyalty-text: #fefce8;
+}
+/* NEW 5: 🔥 Cyber Crimson Neon (Stealth Carbon + Electric Ruby) */
+html[data-theme="crimson"] {
+  --bg: #0c0407; --bg-2: #1c0a11;
+  --card: rgba(244,63,94,0.08); --card-2: rgba(168,85,247,0.12);
+  --border: rgba(244,63,94,0.28); --text: #fff1f2; --muted: #d1a3af;
+  --accent: #f43f5e; --accent-2: #a855f7; --accent-3: #fb7185;
+  --nav-bg: rgba(12,4,7,0.9); --input-bg: rgba(28,10,17,0.92);
+  --shadow: 0 24px 54px rgba(0,0,0,0.6); --shadow-sm: 0 10px 26px rgba(244,63,94,0.12);
+  --vip-bg: radial-gradient(circle at 85% 15%, rgba(244,63,94,0.42), transparent 44%), radial-gradient(circle at 15% 88%, rgba(168,85,247,0.38), transparent 46%), linear-gradient(135deg, #16040b 0%, #4c0519 48%, #3b0764 100%);
+  --loyalty-bg: radial-gradient(circle at 88% 12%, rgba(244,63,94,0.38), transparent 45%), radial-gradient(circle at 12% 88%, rgba(168,85,247,0.34), transparent 45%), linear-gradient(135deg, #12040a 0%, #3b0818 55%, #240938 100%);
+  --loyalty-accent: #fda4af; --loyalty-border: rgba(244,63,94,0.42); --loyalty-text: #fff1f2;
+}
+/* NEW 6: ❄️ Frost Sapphire Pro (Apple Pro / Stripe Platinum Light) */
+html[data-theme="sapphire"] {
+  --bg: #eef4ff; --bg-2: #ffffff;
+  --card: rgba(255,255,255,0.9); --card-2: rgba(219,234,254,0.55);
+  --border: rgba(37,99,235,0.2); --text: #0b1a36; --muted: #47608a;
+  --accent: #2563eb; --accent-2: #06b6d4; --accent-3: #4f46e5;
+  --nav-bg: rgba(244,248,255,0.92); --input-bg: #e6f0ff;
+  --shadow: 0 22px 52px rgba(37,99,235,0.14); --shadow-sm: 0 10px 26px rgba(37,99,235,0.08);
+  --vip-bg: radial-gradient(circle at 85% 15%, rgba(6,182,212,0.4), transparent 44%), radial-gradient(circle at 14% 88%, rgba(79,70,229,0.36), transparent 46%), linear-gradient(135deg, #0b1f4d 0%, #1d4ed8 52%, #0e7490 100%);
+  --loyalty-bg: radial-gradient(circle at 88% 12%, rgba(6,182,212,0.36), transparent 45%), radial-gradient(circle at 12% 88%, rgba(37,99,235,0.34), transparent 45%), linear-gradient(135deg, #09183b 0%, #1e40af 55%, #0e4a6e 100%);
+  --loyalty-accent: #67e8f9; --loyalty-border: rgba(6,182,212,0.42); --loyalty-text: #f0f9ff;
+}
+html[data-theme="royal"] .blob,
+html[data-theme="crimson"] .blob,
+html[data-theme="obsidian"] .blob,
+html[data-theme="emerald"] .blob { opacity: 0.28; }
+html[data-theme="sapphire"] .blob,
+html[data-theme="aurora"] .blob { opacity: 0.22; }
+/* Keep admin sticky panel header crisp on all 6 themes */
+html[data-theme] #adminApp.all-mode [data-a-panel] .panel-head { background: var(--bg); }
+html[data-theme] .loyalty-pass-head strong { color: var(--loyalty-text, #f8fafc); }
+html[data-theme] .loyalty-foot { color: var(--loyalty-text, #f8fafc); opacity: 0.88; }
