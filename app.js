@@ -251,7 +251,8 @@
     { id: "__directory__", ico: "👥", label: "All Customers" },
     { id: "__pending__", ico: "⏳", label: "Action Queue" },
     { id: "__summary__", ico: "📊", label: "Monthly Summary" },
-    { id: "__csv__", ico: "⬇", label: "Export Customers CSV" }
+    { id: "__csv__", ico: "⬇", label: "Export Customers CSV" },
+    { id: "__pdf__", ico: "🖨", label: "Export Customers PDF" }
   ];
 
   function setupScrollTopBtn() {
@@ -430,6 +431,11 @@
         if (target === "__csv__") {
           closeDrawer();
           exportCustomersCSV();
+          return;
+        }
+        if (target === "__pdf__") {
+          closeDrawer();
+          exportCustomersPDF();
           return;
         }
         if (currentMode === "admin") openAdmin(target);
@@ -921,6 +927,67 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     toast(`✅ Exported ${rows.length} customers (Excel Ready)!`);
+  }
+
+  function exportCustomersPDF() {
+    const curMonth = isoDate(new Date()).slice(0, 7);
+    const rows = getAllCustomersList().sort((a, b) => a.Name.localeCompare(b.Name));
+    const activeCoupons = state.coupons.filter(c => c.Status === "Active").length;
+    const pendingReels = state.videos.filter(v => v.Status !== "Shared").length;
+    const todayBdays = getTodayBirthdays().length;
+
+    const trs = rows.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(r.Name)}</b></td>
+        <td>${esc(r.Phone || "-")}</td>
+        <td>${esc(r.InstaID || "-")}</td>
+        <td>${esc(r.DOB || "-")}</td>
+        <td>${r.Coupons}</td>
+        <td>${r.Reels}</td>
+        <td>${r.Referrals}</td>
+        <td>${r.Visits}/5</td>
+        <td><b>${r.Points}</b></td>
+      </tr>`).join("");
+
+    const win = window.open("", "_blank");
+    if (!win) return toast("⚠️ Popup blocked — allow popups for PDF export!");
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>SS Mobile Shop — Customer Report</title>
+      <style>
+        *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+        body{margin:0;padding:24px;color:#0f172a;background:#fff;}
+        .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:16px;}
+        .hdr h1{margin:0;font-size:20px;letter-spacing:-0.3px;}
+        .hdr small{color:#475569;font-size:11.5px;}
+        .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+        .kpi{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#f8fafc;}
+        .kpi strong{display:block;font-size:20px;color:#0f172a;}
+        .kpi span{font-size:10.5px;color:#475569;font-weight:700;text-transform:uppercase;}
+        table{width:100%;border-collapse:collapse;font-size:11px;}
+        th{background:#0f172a;color:#fff;text-align:left;padding:7px 8px;font-weight:700;white-space:nowrap;}
+        td{padding:6px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;}
+        tr:nth-child(even) td{background:#f8fafc;}
+        .ft{margin-top:16px;font-size:10px;color:#64748b;text-align:center;}
+        @media print{body{padding:12px;} @page{size:A4 landscape;margin:10mm;}}
+      </style></head><body>
+      <div class="hdr">
+        <div><h1>SS Mobile Shop — Customer Report</h1><small>${esc(state.config.CITY || "Bharat Nagar, Nagpur")} • Month: ${esc(curMonth)}</small></div>
+        <small>Generated: ${esc(isoDate(new Date()))}</small>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><strong>${rows.length}</strong><span>Total Customers</span></div>
+        <div class="kpi"><strong>${activeCoupons}</strong><span>Active Coupons</span></div>
+        <div class="kpi"><strong>${pendingReels}</strong><span>Pending Reels</span></div>
+        <div class="kpi"><strong>${todayBdays}</strong><span>Birthdays Today</span></div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Customer Name</th><th>Phone</th><th>@InstaID</th><th>DOB</th><th>Coupons</th><th>Reels</th><th>Refs</th><th>Loyalty</th><th>Pts</th></tr></thead>
+        <tbody>${trs || `<tr><td colspan="10" style="text-align:center;padding:18px;color:#64748b;">No customer records yet.</td></tr>`}</tbody>
+      </table>
+      <div class="ft">SS Mobile Shop Official Rewards • Generated from Admin Console</div>
+      <script>window.onload=function(){setTimeout(function(){window.print();},250);};</script>
+      </body></html>`);
+    win.document.close();
   }
 
   function c360Link(phone, name) {
@@ -2630,6 +2697,7 @@
     openSummary: openMonthlySummaryModal,
     openAllCustomers: openAllCustomersModal,
     exportCSV: exportCustomersCSV,
+    exportPDF: exportCustomersPDF,
     openModify: openModifyDataModal,
     undoStamp(phone) {
       const curMonth = isoDate(new Date()).slice(0, 7);
