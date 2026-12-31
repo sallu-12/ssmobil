@@ -251,8 +251,7 @@
     { id: "__directory__", ico: "👥", label: "All Customers" },
     { id: "__pending__", ico: "⏳", label: "Action Queue" },
     { id: "__summary__", ico: "📊", label: "Monthly Summary" },
-    { id: "__csv__", ico: "⬇", label: "Export Reports (Excel)" },
-    { id: "__pdf__", ico: "🖨", label: "Export Reports (PDF)" }
+    { id: "__csv__", ico: "⬇", label: "Export Reports" }
   ];
 
   function setupScrollTopBtn() {
@@ -431,11 +430,6 @@
         if (target === "__csv__") {
           closeDrawer();
           openExportCenterModal("excel");
-          return;
-        }
-        if (target === "__pdf__") {
-          closeDrawer();
-          openExportCenterModal("pdf");
           return;
         }
         if (currentMode === "admin") openAdmin(target);
