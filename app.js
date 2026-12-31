@@ -111,6 +111,31 @@
         .apiCall(action, payload);
     });
   }
+  function syncGAS(action, payload) {
+    if (!isGAS) return;
+    callGAS(action, payload).catch(err => {
+      console.error("[Sync Error]", action, err);
+      toast(`⚠️ Cloud sync failed (${action}) — internet check karein`);
+    });
+  }
+
+  // Global error safety net (logs + friendly toast, avoids silent crashes)
+  let _lastGlobalErrAt = 0;
+  function notifyGlobalError(err) {
+    const now = Date.now();
+    if (now - _lastGlobalErrAt < 2500) return;
+    _lastGlobalErrAt = now;
+    console.error("[App Error]", err);
+    if (typeof toast === "function") {
+      toast("⚠️ Kuch error aaya — page refresh karke try karein");
+    }
+  }
+  window.addEventListener("error", e => {
+    if (e && e.message && !/ResizeObserver/i.test(e.message)) notifyGlobalError(e.error || e.message);
+  });
+  window.addEventListener("unhandledrejection", e => {
+    notifyGlobalError(e.reason || "Unhandled promise rejection");
+  });
 
   // =================================================================
   // NAVIGATION (HOME GRID <-> OPENED FEATURE PANEL)
@@ -1977,7 +2002,7 @@
       Prize: currentPrize, ExpiresAt: isoDate(addDays(new Date(), 7)), Status: "Active"
     };
     state.coupons.unshift(rec); saveState(); renderAll();
-    callGAS("saveScratchCoupon", { name: rec.Name, phone: rec.Phone, prize: rec.Prize }).catch(() => {});
+    syncGAS("saveScratchCoupon", { name: rec.Name, phone: rec.Phone, prize: rec.Prize });
     const shareSpinMsg = `Maine *SS Mobile Shop (Bharat Nagar, Nagpur)* pe Spin karke *${rec.Prize}* jeeta! 🎉 Tum bhi apna gift try karo: https://sallu-12.github.io/ssmobile_demo/`;
     document.getElementById("couponOut").innerHTML =
       `<div class="voucher"><div style="font-size:12px;font-weight:800;">7 DIN VALID COUPON</div><div class="big">${code}</div><b>${esc(rec.Prize)}</b><div style="font-size:12px;color:var(--muted);margin-top:4px;">SS Mobile Shop pe dikhao!</div>
@@ -2122,7 +2147,7 @@
       state.qrLeads.unshift(rec);
       state.lucky.unshift({ ID: "LD-" + rand4(), Name: rec.Name, Phone: rec.Phone, InstaID: rec.InstaID, Reason: `QR (${cat})`, Points: 1, Winner: "No" });
       saveState(); renderAll();
-      callGAS("saveQrLead", { name: rec.Name, phone: rec.Phone, instaId: rec.InstaID, bought }).catch(() => {});
+      syncGAS("saveQrLead", { name: rec.Name, phone: rec.Phone, instaId: rec.InstaID, bought });
       document.getElementById("qrOut").innerHTML =
         `<div class="output">✅ Done ${esc(rec.Name)}! Aapka <b>${esc(rec.InstaID)}</b> (${esc(bought)}) seedha Admin Panel mein save ho gaya + <b>1 Lucky Draw Entry</b> mil gayi!</div>`;
       fireConfetti(); toast("Saved straight to Admin Panel!"); e.target.reset();
@@ -2172,7 +2197,7 @@
         Status: "Pending Approval", PointsGiven: false
       });
       saveState(); renderAll();
-      callGAS("applyReferral", { ownerName, referralCode: code, friendName: fn, friendPhone: fp }).catch(() => {});
+      syncGAS("applyReferral", { ownerName, referralCode: code, friendName: fn, friendPhone: fp });
       document.getElementById("claimRefOut").innerHTML =
         `<div class="output">⏳ Referral submitted for verification! Once confirmed in-store, both of you unlock a <b>Special In-Store Gift</b> &amp; <b>+2 Lucky Points</b>.</div>`;
       toast("⏳ Sent for Admin Verification!"); e.target.reset();
@@ -2187,7 +2212,7 @@
       }
       const rec = { ID: "BD-" + rand4(), Name: val("bdName"), Phone: phone, DOB: val("bdDob"), InstaID: cleanInsta(val("bdInsta")) };
       state.birthdays.unshift(rec); saveState(); renderAll();
-      callGAS("saveBirthday", { name: rec.Name, phone: rec.Phone, dob: rec.DOB, instaId: rec.InstaID }).catch(() => {});
+      syncGAS("saveBirthday", { name: rec.Name, phone: rec.Phone, dob: rec.DOB, instaId: rec.InstaID });
       const code = "BDAY-" + rec.Name.slice(0, 3).toUpperCase() + "GIFT";
       document.getElementById("bdayOut").innerHTML =
         `<div class="voucher"><div style="font-size:12px;font-weight:800;">BIRTHDAY &amp; FESTIVAL SPECIAL</div><div class="big">Special Gift</div><b>Code: ${code}</b><div style="font-size:12px;color:var(--muted);margin-top:4px;">Dukaan pe Birthday / Festival pe claim karein!</div></div>`;
@@ -2225,7 +2250,7 @@
       };
       state.videos.unshift(rec);
       saveState(); renderAll();
-      callGAS("submitBuyerVideo", { name: rec.Name, phone: rec.Phone, model: rec.Model, instaId: insta, permission: rec.Permission, photoBase64, photoName, photoMime }).catch(() => {});
+      syncGAS("submitBuyerVideo", { name: rec.Name, phone: rec.Phone, model: rec.Model, instaId: insta, permission: rec.Permission, photoBase64, photoName, photoMime });
 
       const cap = `Congratulations ${rec.Name} bhai! 🎉\nNew ${rec.Model} from @${state.config.INSTAGRAM_HANDLE} 🔥\nTag: ${insta}\n#SSMobileShop #${rec.Model.replace(/\s+/g,'')} #HappyCustomer`;
       document.getElementById("videoOut").innerHTML = `
@@ -2521,7 +2546,7 @@
         }
       }
       saveState(); renderAll();
-      callGAS("updateVideoStatus", { id: v.ID, status: v.Status }).catch(() => {});
+      syncGAS("updateVideoStatus", { id: v.ID, status: v.Status });
     },
     sendFestivalBlast() {
       const msg = `Festival Special 🎉 SS Mobile Shop pe aapke liye ek Special Festival Gift ready hai! Aaj hi dukaan pe aao & claim karo!`;

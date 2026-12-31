@@ -51,10 +51,22 @@ function include(filename) {
 }
 
 function apiCall(action, payload) {
+  const isReadOnly = action === "getInitialData";
+  let lock = null;
   try {
+    if (!isReadOnly) {
+      lock = LockService.getScriptLock();
+      if (!lock.tryLock(10000)) {
+        return { ok: false, error: "Server busy hai — 2 second baad dobara try karein." };
+      }
+    }
     return { ok: true, data: route_(action, payload || {}) };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: (err && err.message) ? err.message : "Unexpected server error" };
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
   }
 }
 
