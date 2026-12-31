@@ -212,6 +212,11 @@ body {
   box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.16);
   margin-bottom: 14px;
 }
+#adminHome .hero-kicker {
+  font-size: 11px;
+  padding: 5px 12px;
+  letter-spacing: 0.75px;
+}
 .hero h1 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-style: normal; font-size: clamp(32px, 4.6vw, 52px); font-weight: 800; line-height: 1.08; letter-spacing: -1px; text-transform: none; margin-bottom: 14px; }
 .grad { background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero p.sub { font-size: 16px; color: var(--muted); max-width: 520px; margin-bottom: 22px; }
