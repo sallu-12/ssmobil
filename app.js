@@ -114,18 +114,18 @@
     monthlyWinner: null,
     manualTop3: null,
     loyaltyCards: [
-      { Phone: "9876501111", Name: "Rahul Deshmukh", Month: isoDate(new Date()).slice(0, 7), Stamps: 4, LastStampDate: isoDate(addDays(new Date(), -1)), RewardClaimed: false },
-      { Phone: "9876502222", Name: "Sneha Patil", Month: isoDate(new Date()).slice(0, 7), Stamps: 5, LastStampDate: isoDate(new Date()), RewardClaimed: false },
-      { Phone: "9876503333", Name: "Aakash Verma", Month: isoDate(new Date()).slice(0, 7), Stamps: 2, LastStampDate: isoDate(addDays(new Date(), -3)), RewardClaimed: false },
-      { Phone: "9876504444", Name: "Priya Kale", Month: isoDate(new Date()).slice(0, 7), Stamps: 3, LastStampDate: isoDate(addDays(new Date(), -2)), RewardClaimed: false },
-      { Phone: "9876505555", Name: "Neha Pawar", Month: isoDate(new Date()).slice(0, 7), Stamps: 5, LastStampDate: isoDate(addDays(new Date(), -1)), RewardClaimed: true },
-      { Phone: "9876506666", Name: "Vikas Sharma", Month: isoDate(new Date()).slice(0, 7), Stamps: 1, LastStampDate: isoDate(addDays(new Date(), -4)), RewardClaimed: false },
-      { Phone: "9876507777", Name: "Karan Mehta", Month: isoDate(new Date()).slice(0, 7), Stamps: 4, LastStampDate: isoDate(addDays(new Date(), -2)), RewardClaimed: false },
-      { Phone: "9876510011", Name: "Sagar Gaikwad", Month: isoDate(new Date()).slice(0, 7), Stamps: 3, LastStampDate: isoDate(addDays(new Date(), -1)), RewardClaimed: false }
+      { Phone: "9876501111", Name: "Rahul Deshmukh", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -9)), isoDate(addDays(new Date(), -6)), isoDate(addDays(new Date(), -3)), isoDate(addDays(new Date(), -1))], ClaimCode: "", Claimed: false },
+      { Phone: "9876502222", Name: "Sneha Patil", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -12)), isoDate(addDays(new Date(), -9)), isoDate(addDays(new Date(), -6)), isoDate(addDays(new Date(), -2)), isoDate(new Date())], ClaimCode: "LOY-SN22", Claimed: false },
+      { Phone: "9876503333", Name: "Aakash Verma", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -7)), isoDate(addDays(new Date(), -3))], ClaimCode: "", Claimed: false },
+      { Phone: "9876504444", Name: "Priya Kale", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -8)), isoDate(addDays(new Date(), -5)), isoDate(addDays(new Date(), -2))], ClaimCode: "", Claimed: false },
+      { Phone: "9876505555", Name: "Neha Pawar", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -14)), isoDate(addDays(new Date(), -10)), isoDate(addDays(new Date(), -7)), isoDate(addDays(new Date(), -4)), isoDate(addDays(new Date(), -1))], ClaimCode: "LOY-NH55", Claimed: true },
+      { Phone: "9876506666", Name: "Vikas Sharma", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -4))], ClaimCode: "", Claimed: false },
+      { Phone: "9876507777", Name: "Karan Mehta", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -11)), isoDate(addDays(new Date(), -8)), isoDate(addDays(new Date(), -5)), isoDate(addDays(new Date(), -2))], ClaimCode: "", Claimed: false },
+      { Phone: "9876510011", Name: "Sagar Gaikwad", Month: isoDate(new Date()).slice(0, 7), Stamps: [isoDate(addDays(new Date(), -6)), isoDate(addDays(new Date(), -3)), isoDate(addDays(new Date(), -1))], ClaimCode: "", Claimed: false }
     ]
   };
 
-  const STORE_KEY = "ss_mobile_6feat_v8";
+  const STORE_KEY = "ss_mobile_6feat_v9";
   const isGAS = typeof google !== "undefined" && google.script && google.script.run;
   let state = loadState();
   let currentPrize = PRIZES[0].label;
