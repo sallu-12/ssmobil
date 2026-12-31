@@ -1217,7 +1217,7 @@
       bd.innerHTML = `
         <div class="top5-modal" style="max-width:540px;max-height:86vh;overflow-y:auto;">
           <div class="top5-head">
-            <h3>👤 Customer 360° Profile</h3>
+            <h3>👤 Customer Details</h3>
             <button type="button" class="drawer-close" id="c360Close" aria-label="Close">✕</button>
           </div>
           <div id="c360Body"></div>
